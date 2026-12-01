@@ -1,0 +1,102 @@
+@model DemoMVC.ViewModels.RoleManagementViewModel
+@{
+    ViewData["Title"] = "Quản lý vai trò";
+}
+
+<h1 class="h3 mb-3">Quản lý vai trò</h1>
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<form asp-action="Index" method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-12 col-md-6">
+        <label for="searchString" class="form-label">Tìm vai trò</label>
+        <input id="searchString" name="searchString" value="@Model.Pagination.SearchString" class="form-control" />
+    </div>
+    <div class="col-12 col-sm-4 col-md-3">
+        <label for="pageSize" class="form-label">Số bản ghi mỗi trang</label>
+        <select id="pageSize" name="pageSize" class="form-select" onchange="this.form.submit()">
+            @foreach (var size in DemoMVC.Models.PaginationOptions.PageSizes)
+            {
+                <option value="@size" selected="@(size == Model.Pagination.PageSize)">@size</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Làm mới</a>
+    </div>
+</form>
+
+<form asp-action="Create" method="post" class="row g-2 align-items-end mb-4">
+    <input type="hidden" name="Pagination.SearchString" value="@Model.Pagination.SearchString" />
+    <input type="hidden" name="Pagination.PageNumber" value="@Model.Pagination.PageNumber" />
+    <input type="hidden" name="Pagination.PageSize" value="@Model.Pagination.PageSize" />
+    <div class="col-sm-8 col-md-5">
+        <label asp-for="NewRoleName" class="form-label">Tên vai trò mới</label>
+        <input asp-for="NewRoleName" class="form-control" maxlength="50" required />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Tạo vai trò</button>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead><tr><th>Vai trò</th><th>Số người dùng</th><th>Loại</th><th>Quyền</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var role in Model.Roles)
+        {
+            var isAdmin = string.Equals(role.Name, "Admin", StringComparison.OrdinalIgnoreCase);
+            <tr>
+                <td>@role.Name</td>
+                <td>@role.UserCount</td>
+                <td>@(role.IsSystemRole ? "Mặc định" : "Tùy chỉnh")</td>
+                <td>
+                    <form asp-action="UpdatePermissions" method="post">
+                        <input type="hidden" name="roleId" value="@role.Id" />
+                        <input type="hidden" name="searchString" value="@Model.Pagination.SearchString" />
+                        <input type="hidden" name="pageNumber" value="@Model.Pagination.PageNumber" />
+                        <input type="hidden" name="pageSize" value="@Model.Pagination.PageSize" />
+                        <div class="d-flex flex-column gap-1">
+                            @foreach (var permission in role.Permissions)
+                            {
+                                <label class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="permissions"
+                                           value="@permission.Name" checked="@permission.IsAssigned" disabled="@isAdmin" />
+                                    <span class="form-check-label">@permission.DisplayName</span>
+                                </label>
+                            }
+                            <button type="submit" class="btn btn-sm btn-outline-primary align-self-start"
+                                    disabled="@isAdmin">Lưu quyền</button>
+                        </div>
+                    </form>
+                </td>
+                <td>
+                    @if (!role.IsSystemRole)
+                    {
+                        <form asp-action="Delete" method="post" onsubmit="return confirm('Bạn có chắc muốn xóa vai trò này?');">
+                            <input type="hidden" name="roleId" value="@role.Id" />
+                            <input type="hidden" name="searchString" value="@Model.Pagination.SearchString" />
+                            <input type="hidden" name="pageNumber" value="@Model.Pagination.PageNumber" />
+                            <input type="hidden" name="pageSize" value="@Model.Pagination.PageSize" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger" disabled="@(role.UserCount > 0)">Xóa</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (Model.Roles.Count == 0)
+        {
+            <tr><td colspan="5" class="text-center text-muted">Không tìm thấy vai trò.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<partial name="_Pagination" model="Model.Pagination" />

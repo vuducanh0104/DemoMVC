@@ -1,0 +1,16 @@
+@model DemoMVC.Models.Department
+
+<div class="modal-header">
+    <h5 class="modal-title">Chi tiết khoa</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+</div>
+<div class="modal-body">
+    <dl class="row mb-0">
+        <dt class="col-sm-4">Mã khoa</dt><dd class="col-sm-8">@Model.DepartmentCode</dd>
+        <dt class="col-sm-4">Tên khoa</dt><dd class="col-sm-8">@Model.Name</dd>
+        <dt class="col-sm-4">Số sinh viên</dt><dd class="col-sm-8">@ViewData["StudentCount"]</dd>
+    </dl>
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+</div>

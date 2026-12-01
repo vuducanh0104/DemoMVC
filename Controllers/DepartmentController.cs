@@ -1,11 +1,14 @@
 using DemoMVC.Data;
 using DemoMVC.Models;
 using DemoMVC.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace DemoMVC.Controllers;
 
+[Authorize]
 public class DepartmentController : Controller
 {
     private readonly ApplicationDbcontext _context;
@@ -15,6 +18,7 @@ public class DepartmentController : Controller
         _context = context;
     }
 
+    [Authorize(Policy = "Departments.Read")]
     public async Task<IActionResult> Index(
         string? searchString,
         int pageNumber = 1,
@@ -27,12 +31,10 @@ public class DepartmentController : Controller
         {
             var searchPattern = SearchPattern.CreateContainsPattern(normalizedSearch);
             query = query.Where(department =>
-                department.DepartmentCode.Contains(normalizedSearch) ||
                 EF.Functions.Like(
                     department.DepartmentCode,
                     searchPattern,
                     SearchPattern.EscapeCharacter) ||
-                department.Name.Contains(normalizedSearch) ||
                 EF.Functions.Like(
                     department.Name,
                     searchPattern,
@@ -60,6 +62,7 @@ public class DepartmentController : Controller
         });
     }
 
+    [Authorize(Policy = "Departments.Manage")]
     public IActionResult Create()
     {
         return IsAjaxRequest()
@@ -68,10 +71,13 @@ public class DepartmentController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = "Departments.Manage")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
         [Bind("DepartmentCode,Name")] Department department)
     {
+        department.DepartmentCode = department.DepartmentCode?.Trim() ?? string.Empty;
+        department.Name = department.Name?.Trim() ?? string.Empty;
         if (await _context.Departments.AnyAsync(
                 item => item.DepartmentCode == department.DepartmentCode))
         {
@@ -80,6 +86,7 @@ public class DepartmentController : Controller
                 "Mã khoa này đã tồn tại.");
         }
 
+        TryValidateModel(department);
         if (!ModelState.IsValid)
         {
             return IsAjaxRequest()
@@ -88,7 +95,20 @@ public class DepartmentController : Controller
         }
 
         _context.Departments.Add(department);
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync(HttpContext.RequestAborted);
+        }
+        catch (DbUpdateException exception) when (IsSqliteConstraintViolation(exception))
+        {
+            ModelState.AddModelError(
+                nameof(department.DepartmentCode),
+                "Mã khoa này đã được sử dụng.");
+            return IsAjaxRequest()
+                ? PartialView("_CreateModal", department)
+                : View(department);
+        }
+
         TempData["Message"] = "Đã thêm khoa.";
         if (IsAjaxRequest())
         {
@@ -98,6 +118,7 @@ public class DepartmentController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Policy = "Departments.Manage")]
     public async Task<IActionResult> Edit(string? id)
     {
         if (id is null)
@@ -117,11 +138,15 @@ public class DepartmentController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = "Departments.Manage")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
         string id,
         [Bind("DepartmentCode,Name")] Department input)
     {
+        input.DepartmentCode = input.DepartmentCode?.Trim() ?? string.Empty;
+        input.Name = input.Name?.Trim() ?? string.Empty;
+        TryValidateModel(input);
         if (id != input.DepartmentCode)
         {
             return NotFound();
@@ -141,7 +166,7 @@ public class DepartmentController : Controller
         }
 
         department.Name = input.Name;
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(HttpContext.RequestAborted);
         TempData["Message"] = "Đã cập nhật thông tin khoa.";
         if (IsAjaxRequest())
         {
@@ -151,6 +176,30 @@ public class DepartmentController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Policy = "Departments.Read")]
+    public async Task<IActionResult> Details(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return NotFound();
+        }
+
+        var department = await _context.Departments
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.DepartmentCode == id);
+        if (department is null)
+        {
+            return NotFound();
+        }
+
+        ViewData["StudentCount"] = await _context.Student
+            .CountAsync(student => student.DepartmentCode == id);
+        return IsAjaxRequest()
+            ? PartialView("_DetailsModal", department)
+            : View(department);
+    }
+
+    [Authorize(Policy = "Departments.Manage")]
     public async Task<IActionResult> Delete(string? id)
     {
         if (id is null)
@@ -174,6 +223,7 @@ public class DepartmentController : Controller
     }
 
     [HttpPost, ActionName("Delete")]
+    [Authorize(Policy = "Departments.Manage")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(string id)
     {
@@ -195,7 +245,21 @@ public class DepartmentController : Controller
         }
 
         _context.Departments.Remove(department);
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync(HttpContext.RequestAborted);
+        }
+        catch (DbUpdateException exception) when (IsSqliteForeignKeyViolation(exception))
+        {
+            if (IsAjaxRequest())
+            {
+                return Conflict(new { success = false, message = "Không thể xóa khoa đang có sinh viên." });
+            }
+
+            TempData["Error"] = "Không thể xóa khoa đang có sinh viên.";
+            return RedirectToAction(nameof(Index));
+        }
+
         TempData["Message"] = "Đã xóa khoa.";
         if (IsAjaxRequest())
         {
@@ -207,4 +271,13 @@ public class DepartmentController : Controller
 
     private bool IsAjaxRequest() =>
         string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.Ordinal);
+
+    private static bool IsSqliteConstraintViolation(DbUpdateException exception) =>
+        exception.InnerException is SqliteException
+        {
+            SqliteExtendedErrorCode: 1555 or 2067
+        };
+
+    private static bool IsSqliteForeignKeyViolation(DbUpdateException exception) =>
+        exception.InnerException is SqliteException { SqliteExtendedErrorCode: 787 };
 }

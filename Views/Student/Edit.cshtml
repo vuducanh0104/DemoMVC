@@ -11,9 +11,6 @@
     <div class="col-md-6">
         <form asp-action="Edit" asp-route-id="@Model.StudentCode" method="post">
             <input asp-for="StudentCode" type="hidden" />
-            <input asp-for="AdmissionYear" type="hidden" />
-            <input asp-for="TrainingSystemCode" type="hidden" />
-            <input asp-for="MajorCode" type="hidden" />
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="mb-3">
                 <label class="form-label">Mã sinh viên</label>
@@ -38,6 +35,21 @@
                 <label asp-for="DepartmentCode" class="form-label">Khoa</label>
                 <select asp-for="DepartmentCode" asp-items="ViewBag.DepartmentCode" class="form-select"></select>
                 <span asp-validation-for="DepartmentCode" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="AdmissionYear" class="form-label">Năm nhập học</label>
+                <input asp-for="AdmissionYear" class="form-control" type="number" min="2000" max="2099" readonly />
+                <span asp-validation-for="AdmissionYear" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="TrainingSystemCode" class="form-label">Mã hệ đào tạo</label>
+                <input asp-for="TrainingSystemCode" class="form-control" inputmode="numeric" maxlength="2" readonly />
+                <span asp-validation-for="TrainingSystemCode" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="MajorCode" class="form-label">Mã ngành</label>
+                <input asp-for="MajorCode" class="form-control" inputmode="numeric" maxlength="2" readonly />
+                <span asp-validation-for="MajorCode" class="text-danger"></span>
             </div>
             <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
             <a asp-action="Index" class="btn btn-secondary">Quay lại</a>

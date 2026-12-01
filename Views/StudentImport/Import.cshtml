@@ -1,0 +1,86 @@
+@model DemoMVC.ViewModels.StudentImportViewModel
+@{
+    ViewData["Title"] = "Import sinh viên";
+}
+
+<h1 class="h3 mb-3">Import sinh viên từ Excel</h1>
+<p class="text-muted">
+    Tệp .xlsx tối đa 5 MB và 5.000 dòng. Tải mẫu để dùng đúng tên cột.
+    Bản xem trước có hiệu lực trong 10 phút.
+</p>
+<p>
+    <a asp-action="Template" class="btn btn-outline-secondary">Tải mẫu Excel</a>
+    <a asp-controller="Student" asp-action="Index" class="btn btn-link">Quay lại danh sách</a>
+</p>
+
+<form asp-action="Preview" method="post" enctype="multipart/form-data" class="card card-body mb-4">
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+    <div class="mb-3">
+        <label for="file" class="form-label">Tệp Excel (.xlsx)</label>
+        <input id="file" name="file" type="file" accept=".xlsx" class="form-control" required />
+    </div>
+    <button type="submit" class="btn btn-primary align-self-start">Xem trước dữ liệu</button>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="alert alert-info" role="status">@Model.Message</div>
+}
+
+@if (Model.Rows.Count > 0)
+{
+    <div class="alert alert-secondary" role="status">
+        Hợp lệ: @Model.ValidCount; lỗi: @Model.InvalidCount.
+        Khi xác nhận, chỉ các dòng hợp lệ được nhập trong một transaction.
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Dòng</th>
+                    <th>Mã sinh viên</th>
+                    <th>Họ tên</th>
+                    <th>Email</th>
+                    <th>Khoa</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr class="@(row.IsValid ? "" : "table-danger")">
+                    <td>@row.RowNumber</td>
+                    <td>@row.Student.StudentCode</td>
+                    <td>@row.Student.FullName</td>
+                    <td>@row.Student.Email</td>
+                    <td>@row.Student.DepartmentCode</td>
+                    <td>
+                        @if (row.IsValid)
+                        {
+                            <span class="text-success">Hợp lệ</span>
+                        }
+                        else
+                        {
+                            <ul class="mb-0">
+                                @foreach (var error in row.Errors)
+                                {
+                                    <li>@error</li>
+                                }
+                            </ul>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.ValidCount > 0 && !string.IsNullOrWhiteSpace(Model.PreviewToken))
+    {
+        <form asp-action="Confirm" method="post">
+            <input type="hidden" name="previewToken" value="@Model.PreviewToken" />
+            <button type="submit" class="btn btn-success">
+                Nhập @Model.ValidCount dòng hợp lệ
+            </button>
+        </form>
+    }
+}

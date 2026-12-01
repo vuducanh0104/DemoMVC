@@ -1,0 +1,12 @@
+@model DemoMVC.Models.Department
+@{
+    ViewData["Title"] = "Chi tiết khoa";
+}
+
+<h1 class="h3 mb-3">Chi tiết khoa</h1>
+<dl class="row">
+    <dt class="col-sm-3">Mã khoa</dt><dd class="col-sm-9">@Model.DepartmentCode</dd>
+    <dt class="col-sm-3">Tên khoa</dt><dd class="col-sm-9">@Model.Name</dd>
+    <dt class="col-sm-3">Số sinh viên</dt><dd class="col-sm-9">@ViewData["StudentCount"]</dd>
+</dl>
+<a asp-action="Index" class="btn btn-secondary">Quay lại</a>

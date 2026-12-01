@@ -23,7 +23,8 @@
                     @if (Model.HasPreviousPage)
                     {
                         <a class="page-link" asp-action="Index" asp-route-searchString="@Model.SearchString"
-                           asp-route-pageSize="@Model.PageSize" asp-route-pageNumber="1">Trang đầu</a>
+                           asp-route-pageSize="@Model.PageSize" asp-route-departmentCode="@Model.DepartmentCode"
+                           asp-route-pageNumber="1">Trang đầu</a>
                     }
                     else
                     {
@@ -34,7 +35,8 @@
                     @if (Model.HasPreviousPage)
                     {
                         <a class="page-link" asp-action="Index" asp-route-searchString="@Model.SearchString"
-                           asp-route-pageSize="@Model.PageSize" asp-route-pageNumber="@(Model.PageNumber - 1)">Trang trước</a>
+                           asp-route-pageSize="@Model.PageSize" asp-route-departmentCode="@Model.DepartmentCode"
+                           asp-route-pageNumber="@(Model.PageNumber - 1)">Trang trước</a>
                     }
                     else
                     {
@@ -46,7 +48,8 @@
                 {
                     <li class="page-item @(pageNumber == Model.PageNumber ? "active" : "")">
                         <a class="page-link" asp-action="Index" asp-route-searchString="@Model.SearchString"
-                           asp-route-pageSize="@Model.PageSize" asp-route-pageNumber="@pageNumber"
+                           asp-route-pageSize="@Model.PageSize" asp-route-departmentCode="@Model.DepartmentCode"
+                           asp-route-pageNumber="@pageNumber"
                            aria-current="@(pageNumber == Model.PageNumber ? "page" : null)">@pageNumber</a>
                     </li>
                 }
@@ -55,7 +58,8 @@
                     @if (Model.HasNextPage)
                     {
                         <a class="page-link" asp-action="Index" asp-route-searchString="@Model.SearchString"
-                           asp-route-pageSize="@Model.PageSize" asp-route-pageNumber="@(Model.PageNumber + 1)">Trang tiếp theo</a>
+                           asp-route-pageSize="@Model.PageSize" asp-route-departmentCode="@Model.DepartmentCode"
+                           asp-route-pageNumber="@(Model.PageNumber + 1)">Trang tiếp theo</a>
                     }
                     else
                     {
@@ -66,7 +70,8 @@
                     @if (Model.HasNextPage)
                     {
                         <a class="page-link" asp-action="Index" asp-route-searchString="@Model.SearchString"
-                           asp-route-pageSize="@Model.PageSize" asp-route-pageNumber="@Model.TotalPages">Trang cuối</a>
+                           asp-route-pageSize="@Model.PageSize" asp-route-departmentCode="@Model.DepartmentCode"
+                           asp-route-pageNumber="@Model.TotalPages">Trang cuối</a>
                     }
                     else
                     {

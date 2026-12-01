@@ -1,0 +1,17 @@
+@model DemoMVC.Models.Student
+@{
+    ViewData["Title"] = "Chi tiết sinh viên";
+}
+
+<h1 class="h3 mb-3">Chi tiết sinh viên</h1>
+<dl class="row">
+    <dt class="col-sm-3">Mã sinh viên</dt><dd class="col-sm-9">@Model.StudentCode</dd>
+    <dt class="col-sm-3">Họ và tên</dt><dd class="col-sm-9">@Model.FullName</dd>
+    <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@Model.Email</dd>
+    <dt class="col-sm-3">Địa chỉ</dt><dd class="col-sm-9">@Model.Address</dd>
+    <dt class="col-sm-3">Năm nhập học</dt><dd class="col-sm-9">@Model.AdmissionYear</dd>
+    <dt class="col-sm-3">Hệ đào tạo</dt><dd class="col-sm-9">@Model.TrainingSystemCode</dd>
+    <dt class="col-sm-3">Mã ngành</dt><dd class="col-sm-9">@Model.MajorCode</dd>
+    <dt class="col-sm-3">Khoa</dt><dd class="col-sm-9">@Model.Department?.Name (@Model.DepartmentCode)</dd>
+</dl>
+<a asp-action="Index" class="btn btn-secondary">Quay lại</a>

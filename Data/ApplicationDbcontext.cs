@@ -1,13 +1,14 @@
 using DemoMVC.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace DemoMVC.Data
 {
     public class ApplicationDbcontext(DbContextOptions<ApplicationDbcontext> options)
-        : DbContext(options)
+        : IdentityDbContext<ApplicationUser, IdentityRole, string>(options)
     {
         public DbSet<Student> Student { get; set; } = default!;
-        public DbSet<Employee> Employees { get; set; } = default!;
         public DbSet<Department> Departments { get; set; } = default!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

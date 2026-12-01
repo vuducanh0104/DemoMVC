@@ -1,0 +1,18 @@
+@model DemoMVC.ViewModels.ManagedUserViewModel
+
+<div class="modal-header">
+    <h5 class="modal-title">Chi tiết tài khoản</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+</div>
+<div class="modal-body">
+    <dl class="row mb-0">
+        <dt class="col-sm-4">Tên đăng nhập</dt><dd class="col-sm-8">@Model.UserName</dd>
+        <dt class="col-sm-4">Email</dt><dd class="col-sm-8">@Model.Email</dd>
+        <dt class="col-sm-4">Email xác thực</dt><dd class="col-sm-8">@(Model.EmailConfirmed ? "Đã xác thực" : "Chưa xác thực")</dd>
+        <dt class="col-sm-4">Trạng thái</dt><dd class="col-sm-8">@(Model.IsLockedOut ? "Đã khóa" : "Hoạt động")</dd>
+        <dt class="col-sm-4">Vai trò</dt><dd class="col-sm-8">@string.Join(", ", Model.Roles)</dd>
+    </dl>
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+</div>

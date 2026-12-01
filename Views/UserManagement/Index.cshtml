@@ -1,0 +1,101 @@
+@model DemoMVC.ViewModels.UserManagementViewModel
+@{
+    ViewData["Title"] = "Quản lý người dùng";
+}
+
+<h1 class="h3 mb-3">Quản lý người dùng</h1>
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<form asp-action="Index" method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-sm-8 col-md-6">
+        <label for="search" class="form-label">Tìm theo email hoặc tên đăng nhập</label>
+        <input id="search" name="searchString" value="@Model.Pagination.SearchString" class="form-control" />
+    </div>
+    <div class="col-12 col-sm-4 col-md-3">
+        <label for="pageSize" class="form-label">Số bản ghi mỗi trang</label>
+        <select id="pageSize" name="pageSize" class="form-select" onchange="this.form.submit()">
+            @foreach (var size in DemoMVC.Models.PaginationOptions.PageSizes)
+            {
+                <option value="@size" selected="@(size == Model.Pagination.PageSize)">@size</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Tìm kiếm</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Làm mới</a>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Tên đăng nhập / Email</th>
+                <th>Email xác thực</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var user in Model.Users)
+        {
+            <tr>
+                <td><strong>@user.UserName</strong><br /><small>@user.Email</small></td>
+                <td>@(user.EmailConfirmed ? "Đã xác thực" : "Chưa xác thực")</td>
+                <td>
+                    <form asp-action="ChangeRole" method="post" class="d-flex gap-2">
+                        <input type="hidden" name="UserId" value="@user.Id" />
+                        <input type="hidden" name="Search" value="@Model.Pagination.SearchString" />
+                        <input type="hidden" name="Page" value="@Model.Pagination.PageNumber" />
+                        <input type="hidden" name="PageSize" value="@Model.Pagination.PageSize" />
+                        <select name="RoleName" class="form-select form-select-sm" aria-label="Vai trò của @user.UserName">
+                            @foreach (var role in Model.Roles)
+                            {
+                                <option value="@role" selected="@user.Roles.Contains(role)">@role</option>
+                            }
+                        </select>
+                        <button class="btn btn-sm btn-outline-primary" type="submit">Lưu</button>
+                    </form>
+                </td>
+                <td>@(user.IsLockedOut ? "Đã khóa" : "Hoạt động")</td>
+                <td>
+                    <div class="d-flex flex-wrap gap-1">
+                        <a asp-action="Details" asp-route-id="@user.Id"
+                           class="btn btn-sm btn-outline-secondary">Chi tiết</a>
+                        <form asp-action="ToggleLockout" method="post">
+                            <input type="hidden" name="userId" value="@user.Id" />
+                            <input type="hidden" name="searchString" value="@Model.Pagination.SearchString" />
+                            <input type="hidden" name="pageNumber" value="@Model.Pagination.PageNumber" />
+                            <input type="hidden" name="pageSize" value="@Model.Pagination.PageSize" />
+                            <button class="btn btn-sm btn-outline-warning" type="submit">
+                                @(user.IsLockedOut ? "Mở khóa" : "Khóa")
+                            </button>
+                        </form>
+                        <form asp-action="Delete" method="post" onsubmit="return confirm('Bạn có chắc muốn xóa tài khoản này?');">
+                            <input type="hidden" name="userId" value="@user.Id" />
+                            <input type="hidden" name="searchString" value="@Model.Pagination.SearchString" />
+                            <input type="hidden" name="pageNumber" value="@Model.Pagination.PageNumber" />
+                            <input type="hidden" name="pageSize" value="@Model.Pagination.PageSize" />
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Xóa</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+        }
+        @if (Model.Users.Count == 0)
+        {
+            <tr><td colspan="5" class="text-center text-muted">Không tìm thấy người dùng.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<partial name="_Pagination" model="Model.Pagination" />

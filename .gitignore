@@ -5,3 +5,13 @@ obj/
 *.suo
 *.db-shm
 *.db-wal
+
+# Local database copies and generated artifacts
+/App.db
+/App_Test.db
+/App_E2E_Test.db
+/App_Before_2_2_2.db
+/App_Before_2_2_5.db
+/Backups/
+/TestResults/
+/publish/

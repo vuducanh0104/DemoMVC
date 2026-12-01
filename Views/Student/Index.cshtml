@@ -2,6 +2,8 @@
 
 @{
     ViewData["Title"] = "Danh sách sinh viên";
+    var canManageStudents = User.IsInRole("Admin") ||
+                            User.HasClaim(DemoMVC.Authorization.ApplicationPermissions.ClaimType, "Students.Manage");
 }
 
 <h1>Danh sách sinh viên</h1>
@@ -15,10 +17,14 @@
     <div class="alert alert-danger" role="alert">@error</div>
 }
 
-<p>
-    <button type="button" class="btn btn-primary" data-crud-modal
-            data-url="@Url.Action("Create")">Thêm sinh viên</button>
-</p>
+@if (canManageStudents)
+{
+    <p>
+        <button type="button" class="btn btn-primary" data-crud-modal
+                data-url="@Url.Action("Create")">Thêm sinh viên</button>
+        <a asp-action="Import" asp-controller="StudentImport" class="btn btn-outline-success">Import Excel</a>
+    </p>
+}
 
 <form asp-action="Index" method="get" class="row g-2 align-items-end mb-3">
     <div class="col-12 col-md-6">
@@ -26,7 +32,13 @@
         <input id="searchString" name="searchString" value="@Model.Pagination.SearchString"
                class="form-control" placeholder="Mã, họ tên, email, khoa..." />
     </div>
-    <div class="col-12 col-sm-4 col-md-3">
+    <div class="col-12 col-sm-6 col-md-3">
+        <label for="departmentCode" class="form-label">Lọc theo khoa</label>
+        <select id="departmentCode" name="departmentCode" asp-items="ViewBag.DepartmentFilter" class="form-select">
+            <option value="">Tất cả khoa</option>
+        </select>
+    </div>
+    <div class="col-12 col-sm-6 col-md-2">
         <label for="pageSize" class="form-label">Số bản ghi mỗi trang</label>
         <select id="pageSize" name="pageSize" class="form-select" onchange="this.form.submit()">
             @foreach (var size in DemoMVC.Models.PaginationOptions.PageSizes)
@@ -69,10 +81,15 @@
                     <td>@student.Email</td>
                     <td>@student.Department?.Name</td>
                     <td>
-                        <button type="button" class="btn btn-sm btn-outline-primary" data-crud-modal
-                                data-url="@Url.Action("Edit", new { id = student.StudentCode })">Sửa</button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" data-crud-modal
-                                data-url="@Url.Action("Delete", new { id = student.StudentCode })">Xóa</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-crud-modal
+                                data-url="@Url.Action("Details", new { id = student.StudentCode })">Chi tiết</button>
+                        @if (canManageStudents)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-crud-modal
+                                    data-url="@Url.Action("Edit", new { id = student.StudentCode })">Sửa</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-crud-modal
+                                    data-url="@Url.Action("Delete", new { id = student.StudentCode })">Xóa</button>
+                        }
                     </td>
                 </tr>
             }
