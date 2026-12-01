@@ -22,6 +22,10 @@ public sealed class DesignTimeDatabaseFactoryTests
             "..",
             "..",
             ".."));
+        var temporaryRoot = Path.Combine(
+            Path.GetTempPath(),
+            "DemoMVC.DesignTimeTests",
+            Guid.NewGuid().ToString("N"));
         var originalDirectory = Environment.CurrentDirectory;
         var originalAspNetEnvironment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
         var originalDotNetEnvironment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
@@ -29,7 +33,16 @@ public sealed class DesignTimeDatabaseFactoryTests
 
         try
         {
-            Environment.CurrentDirectory = repositoryRoot;
+            Directory.CreateDirectory(temporaryRoot);
+            File.Copy(
+                Path.Combine(repositoryRoot, "appsettings.json"),
+                Path.Combine(temporaryRoot, "appsettings.json"));
+            File.Copy(
+                Path.Combine(repositoryRoot, "appsettings.Testing.json"),
+                Path.Combine(temporaryRoot, "appsettings.Testing.json"));
+            File.WriteAllBytes(Path.Combine(temporaryRoot, "App_Test.db"), []);
+
+            Environment.CurrentDirectory = temporaryRoot;
             Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Testing");
             Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Testing");
             Environment.SetEnvironmentVariable("ConnectionStrings__DemoMvcDb", null);
@@ -39,7 +52,7 @@ public sealed class DesignTimeDatabaseFactoryTests
             var settings = new SqliteConnectionStringBuilder(connection.ConnectionString);
 
             Assert.Equal(
-                Path.GetFullPath(Path.Combine(repositoryRoot, "App_Test.db")),
+                Path.GetFullPath(Path.Combine(temporaryRoot, "App_Test.db")),
                 settings.DataSource);
             Assert.Equal(SqliteOpenMode.ReadWrite, settings.Mode);
             Assert.Equal(System.Data.ConnectionState.Closed, connection.State);
@@ -50,6 +63,10 @@ public sealed class DesignTimeDatabaseFactoryTests
             Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", originalAspNetEnvironment);
             Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", originalDotNetEnvironment);
             Environment.SetEnvironmentVariable("ConnectionStrings__DemoMvcDb", originalConnectionString);
+            if (Directory.Exists(temporaryRoot))
+            {
+                Directory.Delete(temporaryRoot, recursive: true);
+            }
         }
     }
 
