@@ -6,7 +6,14 @@
 </div>
 <form asp-action="Delete" asp-route-id="@Model.StudentCode" method="post" class="crud-modal-form" data-ajax-form>
     <div class="modal-body">
-        <p class="text-danger">Bạn có chắc chắn muốn xóa sinh viên này không?</p>
+        @if (ViewData["HasLinkedAccount"] is true || ViewData["HasAssessmentRecords"] is true)
+        {
+            <p class="text-danger">Sinh viên đã liên kết tài khoản hoặc có dữ liệu thi nên không thể xóa.</p>
+        }
+        else
+        {
+            <p class="text-danger">Bạn có chắc chắn muốn xóa sinh viên này không?</p>
+        }
         <dl class="row mb-0">
             <dt class="col-sm-3">Mã sinh viên</dt>
             <dd class="col-sm-9">@Model.StudentCode</dd>
@@ -18,6 +25,9 @@
     </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-        <button type="submit" class="btn btn-danger">Xóa</button>
+        @if (ViewData["HasLinkedAccount"] is not true && ViewData["HasAssessmentRecords"] is not true)
+        {
+            <button type="submit" class="btn btn-danger">Xóa</button>
+        }
     </div>
 </form>

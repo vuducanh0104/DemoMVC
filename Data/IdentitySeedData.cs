@@ -115,6 +115,22 @@ public static class IdentitySeedData
             }
         }
 
+        var userRole = await roleManager.FindByNameAsync("User")
+            ?? throw new InvalidOperationException("The default User role could not be loaded.");
+        var userClaims = await roleManager.GetClaimsAsync(userRole);
+        foreach (var permission in ApplicationPermissions.UserDefaults)
+        {
+            if (!userClaims.Any(claim =>
+                    claim.Type == ApplicationPermissions.ClaimType &&
+                    claim.Value == permission))
+            {
+                var result = await roleManager.AddClaimAsync(
+                    userRole,
+                    new Claim(ApplicationPermissions.ClaimType, permission));
+                EnsureSucceeded(result, $"Could not grant permission '{permission}' to User.");
+            }
+        }
+
         var adminAlreadyExists = admin is not null;
         if (admin is null)
         {

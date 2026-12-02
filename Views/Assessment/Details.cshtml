@@ -1,0 +1,199 @@
+@model DemoMVC.ViewModels.AssessmentDetailsViewModel
+@{
+    var assessment = Model.Assessment;
+    ViewData["Title"] = assessment.Title;
+    var now = DateTime.Now;
+    var registrationOpen = now >= assessment.RegistrationOpensAt &&
+                           now <= assessment.RegistrationClosesAt &&
+                           now < assessment.StartsAt;
+    string CategoryName(DemoMVC.Models.AssessmentCategory category) => category switch
+    {
+        DemoMVC.Models.AssessmentCategory.Midterm => "Giữa kỳ",
+        DemoMVC.Models.AssessmentCategory.Final => "Cuối kỳ",
+        DemoMVC.Models.AssessmentCategory.DepartmentCompetition => "Cuộc thi khoa",
+        DemoMVC.Models.AssessmentCategory.Retake => "Thi lại",
+        DemoMVC.Models.AssessmentCategory.Improvement => "Nâng điểm",
+        _ => "Khác"
+    };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <a asp-action="Index" class="link-secondary text-decoration-none">← Danh sách đợt thi</a>
+        <h1 class="h3 mt-2 mb-1">@assessment.Title</h1>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="badge text-bg-primary">@CategoryName(assessment.Category)</span>
+            @if (assessment.IsMandatory)
+            {
+                <span class="badge text-bg-warning">Bắt buộc</span>
+            }
+            <span class="text-muted">@(assessment.Department?.Name ?? assessment.DepartmentCode)</span>
+        </div>
+    </div>
+    @if (Model.CanManage && assessment.IsPublished)
+    {
+        <a asp-action="Report" asp-route-id="@assessment.Id" class="btn btn-primary">Báo cáo và nhập kết quả</a>
+    }
+</div>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-7">
+        <section class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">Thông tin đợt thi</h2>
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Thời gian</dt>
+                    <dd class="col-sm-7">@assessment.StartsAt.ToString("dd/MM/yyyy HH:mm") – @assessment.EndsAt.ToString("HH:mm")</dd>
+                    <dt class="col-sm-5">Đăng ký</dt>
+                    <dd class="col-sm-7">@assessment.RegistrationOpensAt.ToString("dd/MM/yyyy HH:mm") – @assessment.RegistrationClosesAt.ToString("dd/MM/yyyy HH:mm")</dd>
+                    <dt class="col-sm-5">Đối tượng</dt>
+                    <dd class="col-sm-7">@(assessment.AdmissionYear?.ToString() ?? "Sinh viên toàn khoa")</dd>
+                    <dt class="col-sm-5">Ngưỡng đạt</dt>
+                    <dd class="col-sm-7">@assessment.PassingScore.ToString("0.##") / @assessment.MaximumScore.ToString("0.##")</dd>
+                    <dt class="col-sm-5">Cách tổng hợp</dt>
+                    <dd class="col-sm-7">@(assessment.GradingPolicy == DemoMVC.Models.AssessmentGradingPolicy.HighestScore ? "Điểm cao nhất" : "Lần thi gần nhất")</dd>
+                </dl>
+                @if (!string.IsNullOrWhiteSpace(assessment.Description))
+                {
+                    <hr />
+                    <p class="mb-0">@assessment.Description</p>
+                }
+            </div>
+        </section>
+    </div>
+
+    @if (Model.CanManage)
+    {
+        <div class="col-12 col-lg-5">
+            <section class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5">Quản lý đợt thi</h2>
+                    @if (assessment.IsPublished)
+                    {
+                        <p class="mb-2"><strong>@Model.RequiredStudentCount</strong> sinh viên trong snapshot bắt buộc</p>
+                        <p class="mb-2"><strong>@Model.RegistrationCount</strong> đăng ký đợt này</p>
+                        <p class="mb-3"><strong>@Model.ResultCount</strong> kết quả đã nhập</p>
+                        <a asp-action="Report" asp-route-id="@assessment.Id" class="btn btn-sm btn-outline-primary">Mở báo cáo</a>
+                    }
+                    else
+                    {
+                        <p class="text-muted">Bản nháp chưa hiển thị cho sinh viên. Khi công bố, danh sách bắt buộc sẽ được chụp lại.</p>
+                        <a asp-action="Edit" asp-route-id="@assessment.Id" class="btn btn-sm btn-outline-primary">Sửa bản nháp</a>
+                        <form asp-action="Publish" asp-route-id="@assessment.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-primary">Công bố</button>
+                        </form>
+                        <form asp-action="DeleteDraft" asp-route-id="@assessment.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Xóa bản nháp này?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Xóa bản nháp</button>
+                        </form>
+                    }
+                </div>
+            </section>
+        </div>
+    }
+</div>
+
+@if (Model.RelatedAssessments.Count > 1)
+{
+    <section class="mb-4">
+        <h2 class="h5">Các đợt trong chuỗi thi</h2>
+        <ul class="list-group">
+            @foreach (var related in Model.RelatedAssessments)
+            {
+                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span>@related.Title — @related.StartsAt.ToString("dd/MM/yyyy HH:mm")</span>
+                    <a asp-action="Details" asp-route-id="@related.Id" class="btn btn-sm btn-outline-secondary">Mở đợt</a>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@if (Model.CanRegister && !Model.CanManage)
+{
+    <section class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5">Đăng ký của bạn</h2>
+            @if (Model.SeriesAttemptCount > 0)
+            {
+                <p>
+                    Tổng hợp chuỗi thi:
+                    <strong>@(Model.SeriesFinalScore?.ToString("0.##") ?? Model.SeriesOutcome)</strong>
+                    <span class="text-muted">(@Model.SeriesAttemptCount lượt đã ghi nhận)</span>
+                </p>
+            }
+            @if (!Model.IsEligible)
+            {
+                <p class="mb-0">Hồ sơ sinh viên của bạn không thuộc đối tượng của đợt thi này.</p>
+            }
+            else if (Model.Attempt is not null)
+            {
+                <p class="mb-0">
+                    Kết quả:
+                    @if (Model.Attempt.Status == DemoMVC.Models.AssessmentAttemptStatus.Scored)
+                    {
+                        <strong>@Model.Attempt.Score?.ToString("0.##") / @assessment.MaximumScore.ToString("0.##")</strong>
+                    }
+                    else if (Model.Attempt.Status == DemoMVC.Models.AssessmentAttemptStatus.Absent)
+                    {
+                        <strong>Vắng thi</strong>
+                    }
+                    else
+                    {
+                        <strong>Được miễn</strong>
+                    }
+                </p>
+            }
+            else if (Model.IsRegistered)
+            {
+                <p class="text-success mb-2">Bạn đã đăng ký đợt thi này.</p>
+                <form asp-action="CancelRegistration" asp-route-id="@assessment.Id" method="post">
+                    <button type="submit" class="btn btn-outline-danger">Hủy đăng ký</button>
+                </form>
+            }
+            else if (!registrationOpen)
+            {
+                <p class="mb-0">Hiện không trong thời gian đăng ký.</p>
+            }
+            else if (Model.ScheduleConflicts.Count > 0)
+            {
+                <div class="alert alert-warning" role="alert">
+                    <h3 class="h6">Phát hiện lịch thi bị trùng</h3>
+                    <ul class="mb-2">
+                        @foreach (var conflict in Model.ScheduleConflicts)
+                        {
+                            <li>@conflict</li>
+                        }
+                    </ul>
+                    <p class="mb-2">Bạn có thể quay lại để chọn đợt khác hoặc xác nhận tiếp tục đăng ký.</p>
+                    <form asp-action="Register" asp-route-id="@assessment.Id" method="post">
+                        <input type="hidden" name="confirmScheduleConflict" value="true" />
+                        <button type="submit" class="btn btn-warning">Vẫn đăng ký</button>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <p class="mb-2">Kiểm tra kỹ lịch thi trước khi xác nhận đăng ký.</p>
+                <form asp-action="Register" asp-route-id="@assessment.Id" method="post">
+                    <button type="submit" class="btn btn-primary">Đăng ký thi</button>
+                </form>
+            }
+            @if (Model.IsRequired)
+            {
+                <p class="small text-muted mt-3 mb-0">
+                    Đây là đợt bắt buộc trong snapshot của khoa. Hủy đăng ký không xóa nghĩa vụ dự thi.
+                </p>
+            }
+        </div>
+    </section>
+}

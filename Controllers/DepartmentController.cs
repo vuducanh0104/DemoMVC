@@ -217,6 +217,8 @@ public class DepartmentController : Controller
 
         ViewData["HasStudents"] = await _context.Student
             .AnyAsync(student => student.DepartmentCode == id);
+        ViewData["HasAssessments"] = await _context.DepartmentAssessments
+            .AnyAsync(assessment => assessment.DepartmentCode == id);
         return IsAjaxRequest()
             ? PartialView("_DeleteModal", department)
             : View(department);
@@ -233,14 +235,21 @@ public class DepartmentController : Controller
             return NotFound();
         }
 
-        if (await _context.Student.AnyAsync(student => student.DepartmentCode == id))
+        var hasStudents = await _context.Student.AnyAsync(
+            student => student.DepartmentCode == id,
+            HttpContext.RequestAborted);
+        var hasAssessments = await _context.DepartmentAssessments.AnyAsync(
+            assessment => assessment.DepartmentCode == id,
+            HttpContext.RequestAborted);
+        if (hasStudents || hasAssessments)
         {
+            const string message = "Không thể xóa khoa đang được sinh viên hoặc đợt thi sử dụng.";
             if (IsAjaxRequest())
             {
-                return Conflict(new { success = false, message = "Không thể xóa khoa đang có sinh viên." });
+                return Conflict(new { success = false, message });
             }
 
-            TempData["Error"] = "Không thể xóa khoa đang có sinh viên.";
+            TempData["Error"] = message;
             return RedirectToAction(nameof(Index));
         }
 
@@ -251,12 +260,13 @@ public class DepartmentController : Controller
         }
         catch (DbUpdateException exception) when (IsSqliteForeignKeyViolation(exception))
         {
+            const string message = "Không thể xóa khoa đang được sinh viên hoặc đợt thi sử dụng.";
             if (IsAjaxRequest())
             {
-                return Conflict(new { success = false, message = "Không thể xóa khoa đang có sinh viên." });
+                return Conflict(new { success = false, message });
             }
 
-            TempData["Error"] = "Không thể xóa khoa đang có sinh viên.";
+            TempData["Error"] = message;
             return RedirectToAction(nameof(Index));
         }
 

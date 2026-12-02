@@ -1,94 +1,131 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+<!DOCTYPE html>
+<html lang="vi" data-bs-theme="light">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f7fb" />
     <title>@ViewData["Title"] - DemoMVC</title>
+    <script>
+        (function () {
+            var theme = window.localStorage.getItem("demomvc-theme");
+            if (theme === "light" || theme === "dark") {
+                document.documentElement.setAttribute("data-bs-theme", theme);
+            }
+        })();
+    </script>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">DemoMVC</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                        @if (User.IsInRole("Admin") ||
-                             User.HasClaim(DemoMVC.Authorization.ApplicationPermissions.ClaimType, "Students.Read"))
-                        {
+    <div class="app-shell">
+        <header class="app-header">
+            <nav class="navbar navbar-expand-lg app-navbar" aria-label="Điều hướng chính">
+                <div class="container-fluid app-nav-container">
+                    <a class="navbar-brand app-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                        <span class="app-brand-mark" aria-hidden="true">D</span>
+                        <span class="app-brand-name">DemoMVC<small>Quản lý đào tạo</small></span>
+                    </a>
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#appNavbar"
+                            aria-controls="appNavbar" aria-expanded="false" aria-label="Mở điều hướng">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="collapse navbar-collapse" id="appNavbar">
+                        <ul class="navbar-nav app-primary-nav">
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Student" asp-action="Index">Sinh viên</a>
+                                <a class="nav-link @(currentController == "Home" ? "active" : "")"
+                                   aria-current="@(currentController == "Home" ? "page" : null)"
+                                   asp-area="" asp-controller="Home" asp-action="Index">Tổng quan</a>
                             </li>
-                        }
-                        @if (User.IsInRole("Admin") ||
-                             User.HasClaim(DemoMVC.Authorization.ApplicationPermissions.ClaimType, "Departments.Read"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Department" asp-action="Index">Khoa</a>
-                            </li>
-                        }
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="UserManagement" asp-action="Index">Quản lý người dùng</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="RoleManagement" asp-action="Index">Quản lý vai trò</a>
-                            </li>
-                        }
-                    </ul>
-                    <ul class="navbar-nav">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <span class="nav-link text-dark">@User.Identity.Name</span>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="ChangePassword">Đổi mật khẩu</a>
-                            </li>
-                            <li class="nav-item">
-                                <form asp-controller="Account" asp-action="Logout" method="post">
-                                    <button type="submit" class="btn btn-link nav-link text-dark">Đăng xuất</button>
+                            @if (User.IsInRole("Admin") ||
+                                 User.HasClaim(DemoMVC.Authorization.ApplicationPermissions.ClaimType, "Students.Read"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @(currentController == "Student" || currentController == "StudentImport" ? "active" : "")"
+                                       aria-current="@(currentController == "Student" || currentController == "StudentImport" ? "page" : null)"
+                                       asp-area="" asp-controller="Student" asp-action="Index">Sinh viên</a>
+                                </li>
+                            }
+                            @if (User.IsInRole("Admin") ||
+                                 User.HasClaim(DemoMVC.Authorization.ApplicationPermissions.ClaimType, "Departments.Read"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @(currentController == "Department" ? "active" : "")"
+                                       aria-current="@(currentController == "Department" ? "page" : null)"
+                                       asp-area="" asp-controller="Department" asp-action="Index">Khoa</a>
+                                </li>
+                            }
+                            @if (User.IsInRole("Admin") ||
+                                 User.HasClaim(DemoMVC.Authorization.ApplicationPermissions.ClaimType, "Assessments.Read"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @(currentController == "Assessment" ? "active" : "")"
+                                       aria-current="@(currentController == "Assessment" ? "page" : null)"
+                                       asp-area="" asp-controller="Assessment" asp-action="Index">Đợt thi</a>
+                                </li>
+                            }
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @(currentController == "UserManagement" ? "active" : "")"
+                                       aria-current="@(currentController == "UserManagement" ? "page" : null)"
+                                       asp-controller="UserManagement" asp-action="Index">Người dùng</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @(currentController == "RoleManagement" ? "active" : "")"
+                                       aria-current="@(currentController == "RoleManagement" ? "page" : null)"
+                                       asp-controller="RoleManagement" asp-action="Index">Vai trò</a>
+                                </li>
+                            }
+                        </ul>
+                        <div class="navbar-nav app-nav-actions">
+                            <button type="button" class="btn app-theme-toggle" id="themeToggle"
+                                    aria-label="Chuyển sang chế độ tối" title="Chuyển sang chế độ tối">
+                                <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="4"></circle>
+                                    <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+                                </svg>
+                                <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"></path>
+                                </svg>
+                                <span class="theme-toggle-label">Giao diện</span>
+                            </button>
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <span class="app-user-name" title="@User.Identity.Name">@User.Identity.Name</span>
+                                <a class="nav-link app-account-link" asp-controller="Account" asp-action="ChangePassword">Đổi mật khẩu</a>
+                                <form asp-controller="Account" asp-action="Logout" method="post" class="app-logout-form">
+                                    <button type="submit" class="btn app-logout-button">Đăng xuất</button>
                                 </form>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Đăng nhập</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Register">Đăng ký</a>
-                            </li>
-                        }
-                    </ul>
+                            }
+                            else
+                            {
+                                <a class="nav-link app-account-link" asp-controller="Account" asp-action="Login">Đăng nhập</a>
+                                <a class="btn btn-primary app-register-button" asp-controller="Account" asp-action="Register">Đăng ký</a>
+                            }
+                        </div>
+                    </div>
                 </div>
+            </nav>
+        </header>
+
+        <div class="container-fluid app-content">
+            <main role="main" class="app-main">
+                @RenderBody()
+            </main>
+        </div>
+
+        <footer class="app-footer">
+            <div class="container-fluid app-footer-inner">
+                <span>&copy; 2026 DemoMVC <span class="app-footer-separator">·</span> Hệ thống quản lý đào tạo</span>
+                <a asp-area="" asp-controller="Home" asp-action="Privacy">Quyền riêng tư</a>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
+        </footer>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - DemoMVC - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

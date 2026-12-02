@@ -1,0 +1,129 @@
+@model DemoMVC.ViewModels.AssessmentFormViewModel
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Sửa đợt thi" : "Tạo đợt thi";
+    var actionName = isEdit ? "Edit" : "Create";
+}
+
+<div class="mb-4">
+    <h1 class="h3">@(isEdit ? "Sửa đợt thi" : "Tạo đợt thi")</h1>
+    <p class="text-muted mb-0">Cấu hình lịch, đối tượng, ngưỡng điểm và quy tắc thi lại trước khi công bố.</p>
+</div>
+
+<form asp-action="@actionName" asp-route-id="@Model.Id" method="post" class="row g-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <input asp-for="Id" type="hidden" />
+    <div class="col-12 col-lg-8">
+        <label asp-for="Title" class="form-label">Tên đợt thi</label>
+        <input asp-for="Title" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+    <div class="col-12 col-md-6 col-lg-4">
+        <label asp-for="DepartmentCode" class="form-label">Khoa tổ chức</label>
+        <select asp-for="DepartmentCode" asp-items="Model.Departments" class="form-select">
+            <option value="">-- Chọn khoa --</option>
+        </select>
+        <span asp-validation-for="DepartmentCode" class="text-danger"></span>
+    </div>
+    <div class="col-12 col-md-6">
+        <label asp-for="Category" class="form-label">Loại đợt</label>
+        <select asp-for="Category" class="form-select">
+            <option value="@DemoMVC.Models.AssessmentCategory.Midterm">Giữa kỳ</option>
+            <option value="@DemoMVC.Models.AssessmentCategory.Final">Cuối kỳ</option>
+            <option value="@DemoMVC.Models.AssessmentCategory.DepartmentCompetition">Cuộc thi khoa</option>
+            <option value="@DemoMVC.Models.AssessmentCategory.Retake">Thi lại</option>
+            <option value="@DemoMVC.Models.AssessmentCategory.Improvement">Nâng điểm</option>
+            <option value="@DemoMVC.Models.AssessmentCategory.Other">Khác</option>
+        </select>
+        <span asp-validation-for="Category" class="text-danger"></span>
+    </div>
+    <div class="col-12 col-md-6">
+        <label asp-for="AdmissionYear" class="form-label">Năm nhập học (không bắt buộc)</label>
+        <input asp-for="AdmissionYear" class="form-control" type="number" min="2000" max="2099" />
+        <span asp-validation-for="AdmissionYear" class="text-danger"></span>
+        <div class="form-text">Để trống nếu đợt thi áp dụng cho toàn khoa.</div>
+    </div>
+    <div class="col-12">
+        <label asp-for="Description" class="form-label">Mô tả / hướng dẫn</label>
+        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Description" class="text-danger"></span>
+    </div>
+
+    <fieldset class="col-12">
+        <legend class="fs-6 fw-semibold">Lịch thi và đăng ký</legend>
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label asp-for="StartsAt" class="form-label">Bắt đầu thi</label>
+                <input asp-for="StartsAt" type="datetime-local"
+                       value="@Model.StartsAt.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+                <span asp-validation-for="StartsAt" class="text-danger"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="EndsAt" class="form-label">Kết thúc thi</label>
+                <input asp-for="EndsAt" type="datetime-local"
+                       value="@Model.EndsAt.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+                <span asp-validation-for="EndsAt" class="text-danger"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="RegistrationOpensAt" class="form-label">Mở đăng ký</label>
+                <input asp-for="RegistrationOpensAt" type="datetime-local"
+                       value="@Model.RegistrationOpensAt.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+                <span asp-validation-for="RegistrationOpensAt" class="text-danger"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="RegistrationClosesAt" class="form-label">Đóng đăng ký</label>
+                <input asp-for="RegistrationClosesAt" type="datetime-local"
+                       value="@Model.RegistrationClosesAt.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+                <span asp-validation-for="RegistrationClosesAt" class="text-danger"></span>
+            </div>
+        </div>
+    </fieldset>
+
+    <fieldset class="col-12">
+        <legend class="fs-6 fw-semibold">Điểm và nghĩa vụ</legend>
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <label asp-for="MaximumScore" class="form-label">Điểm tối đa</label>
+                <input asp-for="MaximumScore" class="form-control" type="number" min="0.01" max="100" step="0.01" />
+                <span asp-validation-for="MaximumScore" class="text-danger"></span>
+            </div>
+            <div class="col-12 col-md-4">
+                <label asp-for="PassingScore" class="form-label">Ngưỡng đạt</label>
+                <input asp-for="PassingScore" class="form-control" type="number" min="0" max="100" step="0.01" />
+                <span asp-validation-for="PassingScore" class="text-danger"></span>
+            </div>
+            <div class="col-12 col-md-4">
+                <label asp-for="GradingPolicy" class="form-label">Cách chọn điểm cuối</label>
+                <select asp-for="GradingPolicy" class="form-select">
+                    <option value="@DemoMVC.Models.AssessmentGradingPolicy.HighestScore">Điểm cao nhất</option>
+                    <option value="@DemoMVC.Models.AssessmentGradingPolicy.LatestAttempt">Lần thi gần nhất</option>
+                </select>
+                <div class="form-text">Đợt thi lại/nâng điểm dùng cùng thang điểm và chính sách với đợt gốc.</div>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="RetakeOfAssessmentId" class="form-label">Thi lại / nâng điểm của đợt gốc</label>
+                <select asp-for="RetakeOfAssessmentId" asp-items="Model.BaseAssessments" class="form-select">
+                    <option value="">Không liên kết</option>
+                </select>
+                <span asp-validation-for="RetakeOfAssessmentId" class="text-danger"></span>
+                <div class="form-text">Đợt thi lại phải thuộc cùng khoa và gắn với một đợt gốc đã công bố.</div>
+            </div>
+            <div class="col-12 col-md-6 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    <input asp-for="IsMandatory" class="form-check-input" />
+                    <label asp-for="IsMandatory" class="form-check-label">Bắt buộc với đối tượng đã chọn</label>
+                    <span asp-validation-for="IsMandatory" class="text-danger d-block"></span>
+                </div>
+            </div>
+        </div>
+    </fieldset>
+
+    <div class="col-12 d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Lưu bản nháp</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

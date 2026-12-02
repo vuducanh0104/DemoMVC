@@ -2,12 +2,13 @@
 
 @{
     ViewData["Title"] = "Xóa khoa";
+    var isInUse = ViewData["HasStudents"] is true || ViewData["HasAssessments"] is true;
 }
 
 <h1>Xóa khoa</h1>
-@if (ViewData["HasStudents"] is true)
+@if (isInUse)
 {
-    <p class="text-danger">Khoa này đang có sinh viên và không thể xóa.</p>
+    <p class="text-danger">Khoa đang có sinh viên hoặc đợt thi và không thể xóa.</p>
 }
 else
 {
@@ -20,7 +21,7 @@ else
     <dd class="col-sm-9">@Model.Name</dd>
 </dl>
 
-@if (ViewData["HasStudents"] is not true)
+@if (!isInUse)
 {
     <form asp-action="Delete" asp-route-id="@Model.DepartmentCode" method="post">
         <button type="submit" class="btn btn-danger">Xóa</button>

@@ -4,6 +4,8 @@ using DemoMVC.Models;
 using DemoMVC.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -111,11 +113,73 @@ public sealed class UserManagementController(
             Email = user.Email ?? string.Empty,
             EmailConfirmed = user.EmailConfirmed,
             IsLockedOut = await userManager.IsLockedOutAsync(user),
+            StudentCode = user.StudentCode,
             Roles = (await userManager.GetRolesAsync(user)).ToList()
         };
+        model.AvailableStudents = await dbContext.Student
+            .AsNoTracking()
+            .Where(student =>
+                student.StudentCode == user.StudentCode ||
+                !dbContext.Users.Any(account => account.StudentCode == student.StudentCode))
+            .OrderBy(student => student.StudentCode)
+            .Select(student => new SelectListItem
+            {
+                Value = student.StudentCode,
+                Text = student.StudentCode + " — " + student.FullName
+            })
+            .ToListAsync(HttpContext.RequestAborted);
         return IsAjaxRequest()
             ? PartialView("_DetailsModal", model)
             : View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> LinkStudent(string userId, string? studentCode)
+    {
+        var user = await userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        var normalizedStudentCode = studentCode?.Trim();
+        if (!string.IsNullOrEmpty(normalizedStudentCode))
+        {
+            var studentExists = await dbContext.Student
+                .AnyAsync(student => student.StudentCode == normalizedStudentCode);
+            var linkedToAnotherUser = await dbContext.Users
+                .AnyAsync(account =>
+                    account.StudentCode == normalizedStudentCode &&
+                    account.Id != userId);
+            if (!studentExists || linkedToAnotherUser)
+            {
+                TempData["Error"] = "Sinh viên không tồn tại hoặc đã được liên kết với tài khoản khác.";
+                return RedirectToAction(nameof(Details), new { id = userId });
+            }
+        }
+
+        user.StudentCode = string.IsNullOrEmpty(normalizedStudentCode)
+            ? null
+            : normalizedStudentCode;
+        try
+        {
+            await dbContext.SaveChangesAsync(HttpContext.RequestAborted);
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is SqliteException
+            {
+                SqliteExtendedErrorCode: 787 or 1555 or 2067
+            })
+        {
+            TempData["Error"] = "Không thể liên kết hồ sơ; sinh viên có thể đã bị xóa hoặc gán cho tài khoản khác.";
+            return RedirectToAction(nameof(Details), new { id = userId });
+        }
+
+        TempData["Message"] = user.StudentCode is null
+            ? "Đã gỡ liên kết sinh viên khỏi tài khoản."
+            : "Đã liên kết tài khoản với sinh viên.";
+        return RedirectToAction(nameof(Details), new { id = userId });
     }
 
     [HttpPost]

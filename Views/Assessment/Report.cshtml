@@ -1,0 +1,134 @@
+@model DemoMVC.ViewModels.AssessmentReportViewModel
+@{
+    ViewData["Title"] = "Báo cáo kết quả";
+    var requiredCount = Model.Participants.Count(item => item.IsRequired);
+    var completedRequiredCount = Model.Participants.Count(item =>
+        item.IsRequired && (item.RequirementStatus is "Đã dự thi" or "Được miễn"));
+    var outstandingRequiredCount = requiredCount - completedRequiredCount;
+    var passedCount = Model.Participants.Count(item => item.Outcome == "Đạt");
+    var notPassedCount = Model.Participants.Count(item => item.Outcome == "Chưa đạt");
+    var noResultCount = Model.Participants.Count(item => item.Outcome is "Vắng thi" or "Chưa có kết quả");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <a asp-action="Details" asp-route-id="@Model.Assessment.Id" class="link-secondary text-decoration-none">← Chi tiết đợt thi</a>
+        <h1 class="h3 mt-2 mb-1">Báo cáo kết quả</h1>
+        <p class="text-muted mb-0">@Model.Assessment.Title — @Model.Assessment.DepartmentCode</p>
+    </div>
+    <a asp-action="Details" asp-route-id="@Model.Assessment.Id" class="btn btn-outline-secondary">Quay lại đợt thi</a>
+</div>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="row g-3 mb-4" aria-label="Tổng hợp kết quả">
+    <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body"><div class="text-muted small">Bắt buộc</div><div class="fs-3 fw-semibold">@requiredCount</div></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body"><div class="text-muted small">Hoàn thành yêu cầu</div><div class="fs-3 fw-semibold">@completedRequiredCount</div></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body"><div class="text-muted small">Còn thiếu yêu cầu</div><div class="fs-3 fw-semibold">@outstandingRequiredCount</div></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body"><div class="text-muted small">Đạt</div><div class="fs-3 fw-semibold">@passedCount</div></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body"><div class="text-muted small">Chưa đạt</div><div class="fs-3 fw-semibold">@notPassedCount</div></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body"><div class="text-muted small">Vắng / chưa có kết quả</div><div class="fs-3 fw-semibold">@noResultCount</div></div></div></div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <caption class="visually-hidden">Danh sách đăng ký, nghĩa vụ và kết quả tổng hợp của sinh viên</caption>
+        <thead>
+            <tr>
+                <th scope="col">Sinh viên</th>
+                <th scope="col">Nghĩa vụ</th>
+                <th scope="col">Đăng ký đợt này</th>
+                <th scope="col">Kết quả hiện tại</th>
+                <th scope="col">Lượt đã ghi nhận trong chuỗi</th>
+                <th scope="col">Cập nhật kết quả đợt này</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (Model.Participants.Count == 0)
+        {
+            <tr><td colspan="6" class="text-center text-muted py-4">Chưa có sinh viên trong danh sách.</td></tr>
+        }
+        else
+        {
+            @foreach (var participant in Model.Participants)
+            {
+                <tr>
+                    <td><strong>@participant.FullName</strong><br /><small class="text-muted">@participant.StudentCode</small></td>
+                    <td>
+                        @if (participant.IsRequired)
+                        {
+                            <span class="badge text-bg-warning">Bắt buộc</span>
+                            <div class="small mt-1">@participant.RequirementStatus</div>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Không bắt buộc</span>
+                        }
+                    </td>
+                    <td>@(participant.IsRegistered ? "Đã đăng ký" : "Chưa đăng ký")</td>
+                    <td>
+                        @if (participant.FinalScore.HasValue)
+                        {
+                            <strong>@participant.FinalScore.Value.ToString("0.##")</strong>
+                            <span>/ @Model.Assessment.MaximumScore.ToString("0.##")</span>
+                        }
+                        <div class="small">@participant.Outcome</div>
+                    </td>
+                    <td>@participant.AttemptCount</td>
+                    <td>
+                        <form asp-action="RecordResult" method="post" class="assessment-result-form">
+                            <input type="hidden" name="assessmentId" value="@Model.Assessment.Id" />
+                            <input type="hidden" name="studentCode" value="@participant.StudentCode" />
+                            <label class="visually-hidden" for="status-@participant.StudentCode">Trạng thái của @participant.FullName</label>
+                            <select id="status-@participant.StudentCode" name="status" class="form-select form-select-sm mb-1">
+                                <option value="@DemoMVC.Models.AssessmentAttemptStatus.Scored"
+                                        selected="@(participant.Attempt?.Status == DemoMVC.Models.AssessmentAttemptStatus.Scored)">Có điểm</option>
+                                <option value="@DemoMVC.Models.AssessmentAttemptStatus.Absent"
+                                        selected="@(participant.Attempt?.Status == DemoMVC.Models.AssessmentAttemptStatus.Absent)">Vắng thi</option>
+                                <option value="@DemoMVC.Models.AssessmentAttemptStatus.Excused"
+                                        selected="@(participant.Attempt?.Status == DemoMVC.Models.AssessmentAttemptStatus.Excused)">Được miễn</option>
+                            </select>
+                            <label class="visually-hidden" for="score-@participant.StudentCode">Điểm của @participant.FullName</label>
+                            <input id="score-@participant.StudentCode" name="score" type="number"
+                                   min="0" max="@Model.Assessment.MaximumScore" step="0.01"
+                                   value="@participant.Attempt?.Score?.ToString("0.##")"
+                                   class="form-control form-control-sm mb-1" placeholder="Điểm" />
+                            <div class="form-text mb-1">Chọn vắng/miễn sẽ bỏ trường điểm.</div>
+                            <label class="visually-hidden" for="note-@participant.StudentCode">Ghi chú của @participant.FullName</label>
+                            <input id="note-@participant.StudentCode" name="note" type="text"
+                                   value="@participant.Attempt?.Note" maxlength="500"
+                                   class="form-control form-control-sm mb-1" placeholder="Ghi chú (không bắt buộc)" />
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Lưu kết quả</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll(".assessment-result-form").forEach(function (form) {
+            var status = form.querySelector('select[name="status"]');
+            var score = form.querySelector('input[name="score"]');
+            var syncScoreInput = function () {
+                var scored = status.value === "Scored";
+                score.disabled = !scored;
+                if (!scored) {
+                    score.value = "";
+                }
+            };
+            status.addEventListener("change", syncScoreInput);
+            syncScoreInput();
+        });
+    </script>
+}

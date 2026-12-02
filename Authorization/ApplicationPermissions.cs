@@ -13,7 +13,11 @@ public static class ApplicationPermissions
         new("Students.Read", "Xem sinh viên"),
         new("Students.Manage", "Quản lý sinh viên"),
         new("Departments.Read", "Xem khoa"),
-        new("Departments.Manage", "Quản lý khoa")
+        new("Departments.Manage", "Quản lý khoa"),
+        new("Assessments.Read", "Xem đợt thi"),
+        new("Assessments.Register", "Đăng ký thi"),
+        new("Assessments.Manage", "Quản lý đợt thi"),
+        new("Assessments.Results", "Nhập và xem kết quả thi")
     ];
 
     public static IReadOnlyList<string> ManagerDefaults { get; } =
@@ -21,7 +25,17 @@ public static class ApplicationPermissions
         "Students.Read",
         "Students.Manage",
         "Departments.Read",
-        "Departments.Manage"
+        "Departments.Manage",
+        "Assessments.Read",
+        "Assessments.Register",
+        "Assessments.Manage",
+        "Assessments.Results"
+    ];
+
+    public static IReadOnlyList<string> UserDefaults { get; } =
+    [
+        "Assessments.Read",
+        "Assessments.Register"
     ];
 
     public static bool IsKnown(string permission) =>

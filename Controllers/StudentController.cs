@@ -352,6 +352,18 @@ public class StudentController : Controller
             return NotFound();
         }
 
+        ViewData["HasLinkedAccount"] = await _context.Users
+            .AnyAsync(user => user.StudentCode == id, HttpContext.RequestAborted);
+        ViewData["HasAssessmentRecords"] =
+            await _context.AssessmentRequirements.AnyAsync(
+                item => item.StudentCode == id,
+                HttpContext.RequestAborted) ||
+            await _context.AssessmentRegistrations.AnyAsync(
+                item => item.StudentCode == id,
+                HttpContext.RequestAborted) ||
+            await _context.AssessmentAttempts.AnyAsync(
+                item => item.StudentCode == id,
+                HttpContext.RequestAborted);
         return IsAjaxRequest()
             ? PartialView("_DeleteModal", student)
             : View(student);
@@ -368,8 +380,47 @@ public class StudentController : Controller
             return NotFound();
         }
 
+        var isLinkedOrHasAssessmentData =
+            await _context.Users.AnyAsync(
+                user => user.StudentCode == id,
+                HttpContext.RequestAborted) ||
+            await _context.AssessmentRequirements.AnyAsync(
+                item => item.StudentCode == id,
+                HttpContext.RequestAborted) ||
+            await _context.AssessmentRegistrations.AnyAsync(
+                item => item.StudentCode == id,
+                HttpContext.RequestAborted) ||
+            await _context.AssessmentAttempts.AnyAsync(
+                item => item.StudentCode == id,
+                HttpContext.RequestAborted);
+        if (isLinkedOrHasAssessmentData)
+        {
+            const string message = "Không thể xóa sinh viên đã liên kết tài khoản hoặc có dữ liệu thi.";
+            if (IsAjaxRequest())
+            {
+                return Conflict(new { success = false, message });
+            }
+
+            TempData["Error"] = message;
+            return RedirectToAction(nameof(Index));
+        }
+
         _context.Student.Remove(student);
-        await _context.SaveChangesAsync(HttpContext.RequestAborted);
+        try
+        {
+            await _context.SaveChangesAsync(HttpContext.RequestAborted);
+        }
+        catch (DbUpdateException exception) when (IsSqliteConstraintViolation(exception))
+        {
+            const string message = "Không thể xóa sinh viên đang được dữ liệu khác sử dụng.";
+            if (IsAjaxRequest())
+            {
+                return Conflict(new { success = false, message });
+            }
+
+            TempData["Error"] = message;
+            return RedirectToAction(nameof(Index));
+        }
         TempData["Message"] = "Đã xóa sinh viên.";
         if (IsAjaxRequest())
         {

@@ -1,8 +1,321 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model DemoMVC.ViewModels.HomeDashboardViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Tổng quan";
+    var today = DateTime.Today.ToString("dddd, dd/MM/yyyy", CultureInfo.GetCultureInfo("vi-VN"));
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="dashboard" aria-labelledby="dashboard-title">
+    <header class="dashboard-header">
+        <div>
+            <p class="dashboard-eyebrow">TRUNG TÂM ĐIỀU HÀNH</p>
+            <h1 id="dashboard-title">Tổng quan</h1>
+            <p class="dashboard-subtitle">Theo dõi nhanh tình hình sinh viên và các khoa.</p>
+        </div>
+        <time class="dashboard-date" datetime="@DateTime.Today.ToString("yyyy-MM-dd")">@today</time>
+    </header>
+
+    @if (Model.CanReadStudents || Model.CanReadDepartments ||
+         Model.CanManageStudents || Model.CanManageDepartments)
+    {
+        @if (Model.CanReadStudents)
+        {
+            <form method="get" class="dashboard-filters" aria-label="Lọc số liệu tổng quan">
+                <div class="dashboard-filter-field">
+                    <label for="admissionYear" class="form-label">Năm nhập học</label>
+                    <select id="admissionYear" name="admissionYear" class="form-select">
+                        <option value="">Tất cả năm</option>
+                        @if (Model.SelectedAdmissionYear.HasValue &&
+                             !Model.AdmissionYearOptions.Contains(Model.SelectedAdmissionYear.Value))
+                        {
+                            <option value="@Model.SelectedAdmissionYear" selected>
+                                Không có dữ liệu (@Model.SelectedAdmissionYear)
+                            </option>
+                        }
+                        @foreach (var year in Model.AdmissionYearOptions)
+                        {
+                            <option value="@year"
+                                    selected="@(Model.SelectedAdmissionYear == year ? "selected" : null)">
+                                @year
+                            </option>
+                        }
+                    </select>
+                </div>
+                @if (Model.CanReadDepartments)
+                {
+                    <div class="dashboard-filter-field">
+                        <label for="departmentCode" class="form-label">Khoa</label>
+                        <select id="departmentCode" name="departmentCode" class="form-select">
+                            <option value="">Tất cả khoa</option>
+                            @if (!string.IsNullOrEmpty(Model.SelectedDepartmentCode) &&
+                                 !Model.DepartmentFilterOptions.Any(
+                                     department => department.DepartmentCode == Model.SelectedDepartmentCode))
+                            {
+                                <option value="@Model.SelectedDepartmentCode" selected>
+                                    Mã khoa không tồn tại
+                                </option>
+                            }
+                            @foreach (var department in Model.DepartmentFilterOptions)
+                            {
+                                <option value="@department.DepartmentCode"
+                                        selected="@(Model.SelectedDepartmentCode == department.DepartmentCode
+                                            ? "selected"
+                                            : null)">
+                                    @department.Name
+                                </option>
+                            }
+                        </select>
+                    </div>
+                }
+                <div class="dashboard-filter-actions">
+                    <button type="submit" class="btn btn-primary">Áp dụng</button>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">
+                        Xóa lọc
+                    </a>
+                </div>
+            </form>
+        }
+
+        <section class="dashboard-metrics" aria-label="Các chỉ số tổng quan">
+            @if (Model.CanReadStudents)
+            {
+                <article class="dashboard-metric metric-students">
+                    <span class="metric-label">
+                        @(Model.SelectedAdmissionYear.HasValue ||
+                          !string.IsNullOrEmpty(Model.SelectedDepartmentCode)
+                            ? "Sinh viên trong phạm vi lọc"
+                            : "Tổng sinh viên")
+                    </span>
+                    <strong class="metric-value">@Model.StudentCount?.ToString("N0")</strong>
+                    @if (Model.SelectedAdmissionYear.HasValue ||
+                         !string.IsNullOrEmpty(Model.SelectedDepartmentCode))
+                    {
+                        <small class="metric-context">
+                            @if (Model.SelectedAdmissionYear.HasValue)
+                            {
+                                <span>Năm @Model.SelectedAdmissionYear</span>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.SelectedDepartmentCode))
+                            {
+                                var selectedDepartment = Model.DepartmentFilterOptions.FirstOrDefault(
+                                    department => department.DepartmentCode == Model.SelectedDepartmentCode);
+                                <span>
+                                    @(Model.SelectedAdmissionYear.HasValue ? " · " : "")
+                                    @(selectedDepartment?.Name ?? $"Mã khoa {Model.SelectedDepartmentCode}")
+                                </span>
+                            }
+                        </small>
+                    }
+                    <a asp-controller="Student" asp-action="Index" class="metric-link">
+                        Xem danh sách <span aria-hidden="true">→</span>
+                    </a>
+                </article>
+            }
+            @if (Model.CanReadDepartments)
+            {
+                <article class="dashboard-metric metric-departments">
+                    <span class="metric-label">Tổng số khoa</span>
+                    <strong class="metric-value">@Model.DepartmentCount?.ToString("N0")</strong>
+                    <a asp-controller="Department" asp-action="Index" class="metric-link">
+                        Xem danh sách <span aria-hidden="true">→</span>
+                    </a>
+                </article>
+            }
+            @if (Model.CanManageStudents)
+            {
+                <a asp-controller="Student" asp-action="Create" class="dashboard-action">
+                    <span class="action-mark" aria-hidden="true">+</span>
+                    <span><strong>Thêm sinh viên</strong><small>Tạo hồ sơ sinh viên mới</small></span>
+                    <span class="action-arrow" aria-hidden="true">→</span>
+                </a>
+            }
+            @if (Model.CanManageDepartments)
+            {
+                <a asp-controller="Department" asp-action="Create" class="dashboard-action">
+                    <span class="action-mark" aria-hidden="true">+</span>
+                    <span><strong>Thêm khoa</strong><small>Tạo đơn vị đào tạo mới</small></span>
+                    <span class="action-arrow" aria-hidden="true">→</span>
+                </a>
+            }
+        </section>
+
+        @if (Model.CanReadStudents || Model.CanReadDepartments)
+        {
+            <div class="dashboard-panels">
+            @if (Model.CanReadStudents)
+            {
+                <section class="dashboard-panel" aria-labelledby="cohort-title">
+                    <div class="panel-heading">
+                        <div>
+                            <h2 id="cohort-title">Sinh viên theo năm nhập học</h2>
+                            <p>Tối đa 5 năm gần nhất trong phạm vi đang chọn</p>
+                        </div>
+                    </div>
+                    @if (Model.AdmissionYears.Count > 0)
+                    {
+                        <ul class="cohort-list">
+                            @foreach (var year in Model.AdmissionYears)
+                            {
+                                <li class="cohort-item">
+                                    <span class="cohort-year">@year.AdmissionYear</span>
+                                    <span class="cohort-track" role="img"
+                                          aria-label="@year.StudentCount sinh viên">
+                                        <span class="cohort-bar" style="width: @year.BarPercentage%"></span>
+                                    </span>
+                                    <strong class="cohort-count">@year.StudentCount.ToString("N0")</strong>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="dashboard-empty">Không có sinh viên phù hợp với bộ lọc.</p>
+                    }
+                </section>
+
+                <section class="dashboard-panel" aria-labelledby="major-title">
+                    <div class="panel-heading">
+                        <div>
+                            <h2 id="major-title">Sinh viên theo mã ngành</h2>
+                            <p>Phân bố trong phạm vi đang chọn</p>
+                        </div>
+                    </div>
+                    @if (Model.Majors.Count > 0)
+                    {
+                        <ul class="cohort-list">
+                            @foreach (var major in Model.Majors)
+                            {
+                                <li class="cohort-item">
+                                    <span class="cohort-year">@major.Code</span>
+                                    <span class="cohort-track" role="img"
+                                          aria-label="@major.StudentCount sinh viên">
+                                        <span class="cohort-bar" style="width: @major.BarPercentage%"></span>
+                                    </span>
+                                    <strong class="cohort-count">@major.StudentCount.ToString("N0")</strong>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="dashboard-empty">Không có sinh viên phù hợp với bộ lọc.</p>
+                    }
+                </section>
+
+                <section class="dashboard-panel" aria-labelledby="training-system-title">
+                    <div class="panel-heading">
+                        <div>
+                            <h2 id="training-system-title">Sinh viên theo hệ đào tạo</h2>
+                            <p>Phân bố trong phạm vi đang chọn</p>
+                        </div>
+                    </div>
+                    @if (Model.TrainingSystems.Count > 0)
+                    {
+                        <ul class="cohort-list">
+                            @foreach (var system in Model.TrainingSystems)
+                            {
+                                <li class="cohort-item">
+                                    <span class="cohort-year">@system.Code</span>
+                                    <span class="cohort-track" role="img"
+                                          aria-label="@system.StudentCount sinh viên">
+                                        <span class="cohort-bar" style="width: @system.BarPercentage%"></span>
+                                    </span>
+                                    <strong class="cohort-count">@system.StudentCount.ToString("N0")</strong>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="dashboard-empty">Không có sinh viên phù hợp với bộ lọc.</p>
+                    }
+                </section>
+            }
+
+            @if (Model.CanReadDepartments)
+            {
+                <section class="dashboard-panel" aria-labelledby="department-title">
+                    <div class="panel-heading">
+                        <div>
+                            <h2 id="department-title">Danh sách khoa</h2>
+                            <p>
+                                @if (!Model.CanReadStudents)
+                                {
+                                    <text>Các đơn vị đào tạo trong hệ thống</text>
+                                }
+                                else if (!string.IsNullOrEmpty(Model.SelectedDepartmentCode))
+                                {
+                                    <text>Khoa đã chọn trong phạm vi lọc</text>
+                                }
+                                else
+                                {
+                                    <text>Quy mô sinh viên theo từng khoa</text>
+                                }
+                            </p>
+                        </div>
+                        <a asp-controller="Department" asp-action="Index" class="panel-link">Tất cả</a>
+                    </div>
+                    @if (Model.Departments.Count > 0)
+                    {
+                        <ul class="department-list">
+                            @foreach (var department in Model.Departments)
+                            {
+                                <li class="department-item">
+                                    <span class="department-initial" aria-hidden="true">
+                                        @department.Name.TrimStart().FirstOrDefault()
+                                    </span>
+                                    <span class="department-name">
+                                        <strong>@department.Name</strong>
+                                        <small>Mã khoa: @department.DepartmentCode</small>
+                                    </span>
+                                    @if (department.StudentCount.HasValue)
+                                    {
+                                        <span class="department-count">
+                                            @department.StudentCount.Value.ToString("N0")
+                                            <small>sinh viên</small>
+                                        </span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="dashboard-empty">
+                            @(Model.CanReadStudents
+                                ? "Không có khoa phù hợp với bộ lọc."
+                                : "Chưa có khoa nào trong hệ thống.")
+                        </p>
+                    }
+                </section>
+            }
+            </div>
+        }
+        else
+        {
+            <p class="dashboard-empty">
+                Tài khoản của bạn có quyền quản lý nhưng chưa có quyền xem số liệu tổng hợp.
+                Bạn có thể sử dụng các thao tác nhanh phía trên.
+            </p>
+        }
+    }
+    else
+    {
+        <section class="dashboard-welcome">
+            <span class="welcome-mark" aria-hidden="true">D</span>
+            <div>
+                @if (Model.IsAuthenticated)
+                {
+                    <h2>Tài khoản chưa có quyền truy cập dashboard</h2>
+                    <p>Vui lòng liên hệ quản trị viên để được cấp quyền xem sinh viên hoặc khoa.</p>
+                }
+                else
+                {
+                    <h2>Chào mừng đến với hệ thống quản lý đào tạo</h2>
+                    <p>Đăng nhập bằng tài khoản được cấp quyền để xem số liệu tổng hợp và truy cập các chức năng quản lý.</p>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-primary">Đăng nhập</a>
+                }
+            </div>
+        </section>
+    }
+</section>

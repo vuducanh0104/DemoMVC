@@ -62,6 +62,9 @@ namespace DemoMVC.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("StudentCode")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("INTEGER");
 
@@ -78,7 +81,80 @@ namespace DemoMVC.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
 
+                    b.HasIndex("StudentCode")
+                        .IsUnique();
+
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("DemoMVC.Models.AssessmentAttempt", b =>
+                {
+                    b.Property<int>("AssessmentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StudentCode")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RecordedByUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Score")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("AssessmentId", "StudentCode");
+
+                    b.HasIndex("StudentCode");
+
+                    b.ToTable("AssessmentAttempts");
+                });
+
+            modelBuilder.Entity("DemoMVC.Models.AssessmentRegistration", b =>
+                {
+                    b.Property<int>("AssessmentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StudentCode")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("RegisteredAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("AssessmentId", "StudentCode");
+
+                    b.HasIndex("StudentCode");
+
+                    b.ToTable("AssessmentRegistrations");
+                });
+
+            modelBuilder.Entity("DemoMVC.Models.AssessmentRequirement", b =>
+                {
+                    b.Property<int>("AssessmentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StudentCode")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CapturedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("AssessmentId", "StudentCode");
+
+                    b.HasIndex("StudentCode");
+
+                    b.ToTable("AssessmentRequirements");
                 });
 
             modelBuilder.Entity("DemoMVC.Models.Department", b =>
@@ -157,6 +233,74 @@ namespace DemoMVC.Migrations
                             DepartmentCode = "KHCB",
                             Name = "Khoa Khoa học cơ bản"
                         });
+                });
+
+            modelBuilder.Entity("DemoMVC.Models.DepartmentAssessment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("AdmissionYear")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DepartmentCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("EndsAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("GradingPolicy")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsMandatory")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("MaximumScore")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PassingScore")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RegistrationClosesAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RegistrationOpensAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("RetakeOfAssessmentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DepartmentCode");
+
+                    b.HasIndex("RetakeOfAssessmentId");
+
+                    b.ToTable("DepartmentAssessments");
                 });
 
             modelBuilder.Entity("DemoMVC.Models.Student", b =>
@@ -327,6 +471,91 @@ namespace DemoMVC.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("DemoMVC.Models.ApplicationUser", b =>
+                {
+                    b.HasOne("DemoMVC.Models.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("DemoMVC.Models.AssessmentAttempt", b =>
+                {
+                    b.HasOne("DemoMVC.Models.DepartmentAssessment", "Assessment")
+                        .WithMany("Attempts")
+                        .HasForeignKey("AssessmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DemoMVC.Models.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Assessment");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("DemoMVC.Models.AssessmentRegistration", b =>
+                {
+                    b.HasOne("DemoMVC.Models.DepartmentAssessment", "Assessment")
+                        .WithMany("Registrations")
+                        .HasForeignKey("AssessmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DemoMVC.Models.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Assessment");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("DemoMVC.Models.AssessmentRequirement", b =>
+                {
+                    b.HasOne("DemoMVC.Models.DepartmentAssessment", "Assessment")
+                        .WithMany("Requirements")
+                        .HasForeignKey("AssessmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DemoMVC.Models.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Assessment");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("DemoMVC.Models.DepartmentAssessment", b =>
+                {
+                    b.HasOne("DemoMVC.Models.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DemoMVC.Models.DepartmentAssessment", "RetakeOfAssessment")
+                        .WithMany()
+                        .HasForeignKey("RetakeOfAssessmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Department");
+
+                    b.Navigation("RetakeOfAssessment");
+                });
+
             modelBuilder.Entity("DemoMVC.Models.Student", b =>
                 {
                     b.HasOne("DemoMVC.Models.Department", "Department")
@@ -392,6 +621,15 @@ namespace DemoMVC.Migrations
             modelBuilder.Entity("DemoMVC.Models.Department", b =>
                 {
                     b.Navigation("Students");
+                });
+
+            modelBuilder.Entity("DemoMVC.Models.DepartmentAssessment", b =>
+                {
+                    b.Navigation("Attempts");
+
+                    b.Navigation("Registrations");
+
+                    b.Navigation("Requirements");
                 });
 #pragma warning restore 612, 618
         }

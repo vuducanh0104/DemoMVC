@@ -10,6 +10,10 @@
         {
             <p class="text-danger">Khoa này đang có sinh viên và không thể xóa.</p>
         }
+        else if (ViewData["HasAssessments"] is true)
+        {
+            <p class="text-danger">Khoa đang có đợt thi và không thể xóa.</p>
+        }
         else
         {
             <p>Bạn có chắc chắn muốn xóa khoa này không?</p>
@@ -23,7 +27,7 @@
     </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
-        @if (ViewData["HasStudents"] is not true)
+        @if (ViewData["HasStudents"] is not true && ViewData["HasAssessments"] is not true)
         {
             <button type="submit" class="btn btn-danger">Xóa</button>
         }

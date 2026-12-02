@@ -67,7 +67,7 @@ public sealed class AccountController(
         }
         else if (result.IsNotAllowed)
         {
-            ModelState.AddModelError(string.Empty, "Vui lòng xác thực email trước khi đăng nhập.");
+            ModelState.AddModelError(string.Empty, "Tài khoản hiện không được phép đăng nhập.");
         }
         else
         {
@@ -91,9 +91,8 @@ public sealed class AccountController(
             return View(model);
         }
 
-        var publicOrigin = authenticationLinkSettings.Value.GetPublicOrigin();
-
-        if (await userManager.FindByEmailAsync(model.Email) is not null)
+        var email = string.IsNullOrWhiteSpace(model.Email) ? null : model.Email.Trim();
+        if (email is not null && await userManager.FindByEmailAsync(email) is not null)
         {
             ModelState.AddModelError(nameof(model.Email), "Email này đã được sử dụng.");
             return View(model);
@@ -108,7 +107,7 @@ public sealed class AccountController(
         var user = new ApplicationUser
         {
             UserName = model.UserName,
-            Email = model.Email
+            Email = email
         };
         await using var transaction = await dbContext.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
@@ -130,10 +129,7 @@ public sealed class AccountController(
         }
 
         await transaction.CommitAsync(HttpContext.RequestAborted);
-        var sent = await SendConfirmationEmailAsync(user, publicOrigin);
-        TempData["StatusMessage"] = sent
-            ? "Tài khoản đã được tạo. Hãy mở email để xác thực trước khi đăng nhập."
-            : "Tài khoản đã được tạo nhưng email xác thực chưa gửi được. Hãy cấu hình SMTP hoặc gửi lại email xác thực.";
+        TempData["StatusMessage"] = "Tài khoản đã được tạo. Bạn có thể đăng nhập.";
         return RedirectToAction(nameof(Login));
     }
 
@@ -206,7 +202,7 @@ public sealed class AccountController(
 
         var publicOrigin = authenticationLinkSettings.Value.GetPublicOrigin();
         var user = await userManager.FindByEmailAsync(model.Email);
-        if (user is not null && await userManager.IsEmailConfirmedAsync(user))
+        if (user is not null)
         {
             var token = await userManager.GeneratePasswordResetTokenAsync(user);
             var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
@@ -223,7 +219,7 @@ public sealed class AccountController(
             }
         }
 
-        TempData["StatusMessage"] = "Nếu email thuộc tài khoản đã xác thực, hướng dẫn đặt lại mật khẩu sẽ được gửi.";
+        TempData["StatusMessage"] = "Nếu email thuộc tài khoản, hướng dẫn đặt lại mật khẩu sẽ được gửi.";
         return RedirectToAction(nameof(ForgotPasswordConfirmation));
     }
 

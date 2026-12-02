@@ -5,6 +5,9 @@ using DemoMVC.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
@@ -42,8 +45,8 @@ internal sealed class TestDatabase : IAsyncDisposable
         services.AddDbContext<ApplicationDbcontext>(options => options.UseSqlite(connection));
         services.AddIdentity<ApplicationUser, IdentityRole>(options =>
             {
-                options.User.RequireUniqueEmail = true;
-                options.SignIn.RequireConfirmedEmail = true;
+                options.User.RequireUniqueEmail = false;
+                options.SignIn.RequireConfirmedEmail = false;
                 options.Password.RequiredLength = 8;
                 options.Password.RequireDigit = true;
                 options.Password.RequireLowercase = true;
@@ -87,6 +90,10 @@ internal sealed class TestDatabase : IAsyncDisposable
         {
             HttpContext = httpContext
         };
+        controller.Url = new UrlHelper(new ActionContext(
+            httpContext,
+            new RouteData(),
+            new ActionDescriptor()));
         return controller;
     }
 

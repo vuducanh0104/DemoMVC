@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using DemoMVC.Models;
 
 namespace DemoMVC.ViewModels;
@@ -19,11 +20,10 @@ public sealed class LoginViewModel
 
 public sealed class RegisterViewModel
 {
-    [Required]
     [EmailAddress]
     [StringLength(254)]
-    [Display(Name = "Email")]
-    public string Email { get; set; } = string.Empty;
+    [Display(Name = "Email (không bắt buộc)")]
+    public string? Email { get; set; }
 
     [Required]
     [StringLength(50, MinimumLength = 3)]
@@ -127,6 +127,8 @@ public sealed class ManagedUserViewModel
     public string Email { get; set; } = string.Empty;
     public bool EmailConfirmed { get; set; }
     public bool IsLockedOut { get; set; }
+    public string? StudentCode { get; set; }
+    public List<SelectListItem> AvailableStudents { get; set; } = [];
     public List<string> Roles { get; set; } = [];
 }
 

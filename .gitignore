@@ -12,6 +12,7 @@ obj/
 /App_E2E_Test.db
 /App_Before_2_2_2.db
 /App_Before_2_2_5.db
+/SampleData/*.db
 /Backups/
 /TestResults/
 /publish/

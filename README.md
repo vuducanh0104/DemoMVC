@@ -1,52 +1,100 @@
 # DemoMVC
 
-ASP.NET Core MVC on .NET 10 with EF Core, SQLite, ASP.NET Core Identity,
-Bootstrap, jQuery/AJAX, student and department management, permissions,
-pagination/search, and Excel import.
+Ứng dụng ASP.NET Core MVC trên .NET 10, sử dụng EF Core, SQLite,
+ASP.NET Core Identity, Bootstrap, jQuery/AJAX; hỗ trợ quản lý sinh viên/khoa,
+phân quyền, phân trang/tìm kiếm và nhập Excel.
 
-## Requirements and restore
+## Thi và cuộc thi theo khoa
+
+- Quản trị viên tạo đợt ở trạng thái bản nháp, chọn khoa, loại đợt (giữa kỳ,
+  cuối kỳ, cuộc thi, thi lại/nâng điểm), lịch, thời gian đăng ký, đối tượng theo
+  năm nhập học, ngưỡng điểm và cách tổng hợp.
+- Khi công bố đợt bắt buộc, hệ thống chụp danh sách sinh viên đủ điều kiện tại
+  thời điểm đó. Báo cáo giữ nguyên danh sách này để đối chiếu đăng ký, vắng thi,
+  miễn thi và điểm đạt/chưa đạt kể cả khi hồ sơ sinh viên thay đổi sau này.
+- Tài khoản sinh viên phải được Admin liên kết thủ công với một hồ sơ trong
+  **Người dùng → Chi tiết** trước khi tự đăng ký. Lịch thi chồng lấn sẽ hiện
+  cảnh báo; sinh viên có thể quay lại điều chỉnh hoặc xác nhận tiếp tục.
+- Đợt thi lại/nâng điểm là một đợt mới liên kết với đợt gốc; báo cáo tổng hợp
+  chuỗi theo chính sách **điểm cao nhất** hoặc **lần thi gần nhất**. Hiện mỗi
+  sinh viên có một kết quả có thể cập nhật cho mỗi đợt; các lần thi khác nhau
+  được lưu ở các đợt liên kết riêng. Đợt liên kết giữ cùng thang điểm, ngưỡng
+  đạt và chính sách tổng hợp như đợt gốc.
+- Quy tắc điểm, đối tượng và thi lại cần được khoa/nhà trường xác nhận theo
+  quy chế đang áp dụng; cấu hình trong ứng dụng không tự khẳng định tuân thủ một
+  quy chế của mọi cơ sở đào tạo.
+
+Migration nguồn `AddDepartmentAssessments` được tạo nhưng **chưa áp dụng** vào
+`App.db` hay bất kỳ cơ sở dữ liệu nào. Chỉ áp dụng migration theo quy trình được
+phê duyệt và sau khi sao lưu/đánh giá dữ liệu triển khai.
+
+## Cấu trúc dự án và hướng dẫn AI
+
+- Xem [hướng dẫn phát triển](docs/DEVELOPMENT_GUIDE.md) để biết trách nhiệm của
+  từng thư mục, ranh giới cơ sở dữ liệu và quy trình làm việc.
+- Copilot tự nạp skill dự án từ
+  [`.github/skills/demomvc/SKILL.md`](.github/skills/demomvc/SKILL.md) khi phù
+  hợp với yêu cầu sửa mã; có thể gọi trực tiếp bằng `/demomvc`.
+- Skill [UI/UX Pro Max](.github/skills/ui-ux-pro-max/SKILL.md) được dùng cho yêu
+  cầu thiết kế giao diện/UX; có thể gọi bằng `/ui-ux-pro-max`. Dữ liệu và script
+  tra cứu đi kèm được ghi nguồn tại
+  [UPSTREAM.md](.github/skills/ui-ux-pro-max/UPSTREAM.md), theo giấy phép MIT.
+  Muốn chạy tra cứu cần Python 3.x; không cần cài gói Python bên ngoài.
+- Quy tắc ngắn luôn được áp dụng nằm trong `.github/copilot-instructions.md`;
+  quy tắc theo từng loại tệp nằm trong `.github/instructions/`. Skill chỉ dẫn
+  đến tài liệu chi tiết khi công việc cần.
+
+## Yêu cầu và khôi phục gói
 
 - .NET 10 SDK.
-- SQLite database files are local application data; SQL Server is not used.
+- Tệp SQLite là dữ liệu cục bộ của ứng dụng; dự án không sử dụng SQL Server.
 
 ```powershell
 dotnet restore
 dotnet build .\DemoMVC.csproj -c Release
 ```
 
-## Database and environments
+## Cơ sở dữ liệu và môi trường
 
-- **Development:** uses the existing `App.db` under the application
-  `ContentRootPath`, with SQLite `Mode=ReadWrite`. The application fails if the
-  file is missing; startup never creates a database or applies migrations.
-- **Testing:** uses `App_Test.db` under the content root. Unit tests primarily
-  use isolated SQLite in-memory connections and do not require or write to
-  `App_Test.db` or `App.db`.
-- **E2E:** uses only `App_E2E_Test.db`. The E2E fixture provisions its test
-  schema from the current EF model only when the file is absent, then provisions
-  its test identities and permissions there. It does not read or require
-  `App_Test.db`, and never overwrites an existing `App_E2E_Test.db`.
-- **Production:** is not configured or ready for deployment. It requires an
-  environment-provided `ConnectionStrings__DemoMvcDb` pointing to an existing
-  absolute SQLite database path, plus an assigned HTTPS `Authentication__PublicOrigin`
-  and non-local `ASPNETCORE_ALLOWEDHOSTS`. It will not fall back to a development,
-  test, E2E, or backup database. No production domain is currently assigned.
+- **Development:** sử dụng `App.db` có sẵn trong `ContentRootPath` của ứng dụng
+  với SQLite `Mode=ReadWrite`. Ứng dụng sẽ báo lỗi nếu thiếu tệp; khi khởi động
+  không tự tạo cơ sở dữ liệu hoặc áp dụng migration.
+- **Testing:** dùng `App_Test.db` trong thư mục nội dung. Kiểm thử đơn vị chủ yếu
+  dùng kết nối SQLite trong bộ nhớ được cô lập, không cần và không ghi vào
+  `App_Test.db` hoặc `App.db`.
+- **E2E:** chỉ dùng `App_E2E_Test.db`. Fixture E2E tạo cấu trúc kiểm thử từ EF
+  model chỉ khi tệp chưa tồn tại, sau đó tạo dữ liệu tài khoản và quyền kiểm thử
+  trong tệp này. Fixture không đọc hoặc yêu cầu `App_Test.db`, và không ghi đè
+  `App_E2E_Test.db` đã tồn tại.
+- **Production:** chưa được cấu hình và chưa sẵn sàng triển khai. Cần biến môi
+  trường `ConnectionStrings__DemoMvcDb` trỏ đến đường dẫn SQLite tuyệt đối đã có,
+  cùng với `Authentication__PublicOrigin` dùng HTTPS và
+  `ASPNETCORE_ALLOWEDHOSTS` không phải máy cục bộ. Ứng dụng không tự chuyển sang
+  cơ sở dữ liệu Development, Testing, E2E hoặc bản sao lưu. Hiện chưa có tên miền
+  Production được chỉ định.
 
-Do not commit `App.db`, `App_Test.db`, `App_E2E_Test.db`, backups, or personal
-database files. Normal application startup does not run migrations. Any future
-schema change must be reviewed and approved separately before a migration is
-applied to a database.
+Không đưa `App.db`, `App_Test.db`, `App_E2E_Test.db`, bản sao lưu hoặc cơ sở dữ
+liệu cá nhân vào Git. Ứng dụng không chạy migration khi khởi động thông thường.
+Mọi thay đổi cấu trúc dữ liệu trong tương lai phải được xem xét và phê duyệt
+riêng trước khi áp dụng migration vào cơ sở dữ liệu.
 
-## Configure and run Development
+### Cơ sở dữ liệu mẫu cục bộ
 
-`AllowedHosts` is restricted to `localhost` and `127.0.0.1`. The HTTPS launch
-profile uses `https://localhost:7056`; `Authentication:PublicOrigin` is set to
-that fixed local origin in Development and is never inferred from an incoming
-request.
+Các DB mẫu nằm trong `SampleData/` và không được đưa vào Git. Tệp được tạo theo
+EF model hiện tại, chứa dữ liệu sinh viên/khoa giả lập và tài khoản demo. Xem
+[`SampleData/README.md`](SampleData/README.md) để biết số lượng dữ liệu và tên
+đăng nhập; mật khẩu được cung cấp riêng khi tạo DB. Các tệp này không thay thế
+`App.db` và không tự được ứng dụng chọn khi khởi động.
 
-Admin bootstrap is **disabled by default**. Configure the bootstrap identity and
-password in User Secrets (or environment variables); do not put credentials in
-appsettings or source control:
+## Cấu hình và chạy môi trường Development
+
+`AllowedHosts` chỉ cho phép `localhost` và `127.0.0.1`. Cấu hình chạy HTTPS sử
+dụng `https://localhost:7056`; trong Development, `Authentication:PublicOrigin`
+được đặt cố định thành địa chỉ này và không bao giờ suy ra từ request gửi đến.
+
+Khởi tạo tài khoản Admin bị **tắt theo mặc định**. Cấu hình tài khoản và mật khẩu
+khởi tạo bằng User Secrets (hoặc biến môi trường); không lưu thông tin xác thực
+trong appsettings hay mã nguồn:
 
 ```powershell
 dotnet user-secrets set "IdentitySeed:AdminUserName" "<admin-user-name>"
@@ -54,38 +102,39 @@ dotnet user-secrets set "IdentitySeed:AdminEmail" "<admin-email>"
 dotnet user-secrets set "IdentitySeed:AdminPassword" "<private-strong-password>"
 ```
 
-Only when intentionally bootstrapping on a local Development database, opt in:
+Chỉ bật tùy chọn dưới đây khi chủ động khởi tạo tài khoản trên cơ sở dữ liệu
+Development cục bộ:
 
 ```powershell
 dotnet user-secrets set "IdentitySeed:Enabled" "true"
 ```
 
-Disable it again with:
+Tắt lại bằng lệnh:
 
 ```powershell
 dotnet user-secrets set "IdentitySeed:Enabled" "false"
 ```
 
-The Seeder runs only when the environment is Development and
-`IdentitySeed:Enabled` is explicitly `true`. It is never run in Testing, E2E, or
-Production. It creates the `Admin`, `Manager`, and `User` roles idempotently and
-grants the default Manager permissions. It creates an Admin account only when
-the configured username and email are unused. An existing account is not
-confirmed, promoted, or otherwise modified, and its password is never reset.
-Conflicting username/email configuration fails with a clear error. Do not run
-the application with seeding enabled against a database unless that operation
-is intended and approved.
+Seeder chỉ chạy khi môi trường là Development và `IdentitySeed:Enabled` được
+đặt rõ ràng thành `true`. Seeder không chạy trong Testing, E2E hoặc Production.
+Seeder tạo các vai trò `Admin`, `Manager`, `User` theo cách có thể chạy lặp lại
+an toàn; Manager có quyền quản lý và nhập kết quả thi, User có quyền xem đợt
+thi/đăng ký. Admin có thể liên kết tài khoản với hồ sơ sinh viên. Tài khoản Admin chỉ được tạo nếu tên
+đăng nhập và email cấu hình chưa được sử dụng. Tài khoản có sẵn không bị xác
+nhận, nâng quyền hay chỉnh sửa theo cách khác; mật khẩu cũng không bị đặt lại.
+Cấu hình tên đăng nhập/email bị xung đột sẽ báo lỗi rõ ràng. Không chạy ứng dụng
+với seeder được bật trên cơ sở dữ liệu nếu chưa chủ động và phê duyệt thao tác đó.
 
-Run the app with its HTTPS Development profile:
+Chạy ứng dụng bằng cấu hình HTTPS Development:
 
 ```powershell
 dotnet run --project .\DemoMVC.csproj --launch-profile https
 ```
 
-## SMTP and authentication links
+## SMTP và liên kết xác thực
 
-SMTP configuration belongs in User Secrets or environment variables. For
-example, replace each placeholder locally with values from the chosen provider:
+Cấu hình SMTP phải được lưu trong User Secrets hoặc biến môi trường. Ví dụ, thay
+từng giá trị mẫu bằng thông tin của nhà cung cấp bạn chọn:
 
 ```powershell
 dotnet user-secrets set "Email:SmtpServer" "<smtp-host>"
@@ -96,24 +145,24 @@ dotnet user-secrets set "Email:Password" "<private-smtp-password>"
 dotnet user-secrets set "Email:EnableSsl" "true"
 ```
 
-For local HTTPS, the configured link origin is `https://localhost:7056`. If the
-launch profile changes, update `Authentication:PublicOrigin` explicitly. Email
-delivery is not used by the unit tests; E2E uses a local email sink.
+Với HTTPS cục bộ, địa chỉ gốc của liên kết là `https://localhost:7056`. Nếu cấu
+hình chạy thay đổi, hãy cập nhật rõ `Authentication:PublicOrigin`. Kiểm thử đơn
+vị không gửi email; E2E sử dụng bộ nhận email cục bộ.
 
-## Tests
+## Kiểm thử
 
-Unit tests:
+Kiểm thử đơn vị:
 
 ```powershell
 dotnet test .\DemoMVC.Tests\DemoMVC.Tests.csproj -c Release
 ```
 
-The unit-test database fixture uses SQLite in-memory connections. Database
-safety checks are read-only; tests must not start the main application or use
-`App.db`.
+Fixture cơ sở dữ liệu của kiểm thử đơn vị dùng kết nối SQLite trong bộ nhớ. Các
+kiểm tra an toàn cơ sở dữ liệu chỉ đọc; kiểm thử không được khởi động ứng dụng
+chính hoặc sử dụng `App.db`.
 
-Build and run Playwright E2E separately when explicitly intended. E2E tests write
-only to `App_E2E_Test.db`:
+Chỉ build và chạy kiểm thử E2E bằng Playwright riêng khi có chủ đích rõ ràng.
+Kiểm thử E2E chỉ ghi vào `App_E2E_Test.db`:
 
 ```powershell
 dotnet build .\DemoMVC.E2E.Tests\DemoMVC.E2E.Tests.csproj -c Test
@@ -121,17 +170,18 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\DemoMVC.E2E.Tests\bin\
 dotnet test .\DemoMVC.E2E.Tests\DemoMVC.E2E.Tests.csproj -c Test --no-build
 ```
 
-## Application features
+## Chức năng ứng dụng
 
-- Students are linked to departments by `DepartmentCode`; a department in use
-  cannot be deleted. Student codes follow `YY + training-system code + major
-  code + four-digit sequence`.
-- Student and department lists support search and pagination; students can be
-  filtered by department. CRUD forms use AJAX and modal validation.
-- Users with `Students.Manage` can download the Excel template, preview an
-  import, and confirm valid rows. Imports are limited to 5 MB and 5,000 rows.
-- Admin has full access. Manager permissions are claim-based; ordinary users
-  receive the `User` role and must confirm email before signing in.
-- Identity requires at least eight characters with uppercase, lowercase,
-  numeric, and non-alphanumeric characters; five consecutive failed sign-ins
-  trigger a 15-minute lockout.
+- Dashboard tổng hợp sinh viên theo năm nhập học, khoa, mã ngành và hệ đào tạo;
+  có thể lọc theo năm/khoa tùy theo quyền đọc được cấp.
+- Sinh viên liên kết với khoa qua `DepartmentCode`; không thể xóa khoa đang được
+  sử dụng. Mã sinh viên có dạng `YY + mã hệ đào tạo + mã ngành + dãy số bốn chữ số`.
+- Danh sách sinh viên và khoa hỗ trợ tìm kiếm, phân trang; có thể lọc sinh viên
+  theo khoa. Biểu mẫu CRUD dùng AJAX và kiểm tra dữ liệu trong modal.
+- Người dùng có quyền `Students.Manage` có thể tải mẫu Excel, xem trước dữ liệu
+  nhập và xác nhận các dòng hợp lệ. Tệp nhập tối đa 5 MB và 5.000 dòng.
+- Admin có toàn quyền. Quyền của Manager dựa trên claim; người dùng thông thường
+  có vai trò `User`. Email khi đăng ký là tùy chọn và không cần xác nhận trước
+  khi đăng nhập.
+- Identity yêu cầu mật khẩu dài ít nhất tám ký tự, gồm chữ hoa, chữ thường, chữ
+  số và ký tự đặc biệt; năm lần đăng nhập sai liên tiếp sẽ khóa tài khoản 15 phút.

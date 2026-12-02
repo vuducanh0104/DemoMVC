@@ -49,8 +49,14 @@ public sealed class IdentityPermissionTests
         var managerRole = await database.Services.GetRequiredService<RoleManager<IdentityRole>>()
             .FindByNameAsync("Manager");
         Assert.NotNull(managerRole);
-        Assert.Equal(4, (await database.Services.GetRequiredService<RoleManager<IdentityRole>>()
+        Assert.Equal(ApplicationPermissions.ManagerDefaults.Count, (await database.Services.GetRequiredService<RoleManager<IdentityRole>>()
             .GetClaimsAsync(managerRole)).Count(claim => claim.Type == ApplicationPermissions.ClaimType));
+        var userRole = await database.Services.GetRequiredService<RoleManager<IdentityRole>>()
+            .FindByNameAsync("User");
+        Assert.NotNull(userRole);
+        Assert.Equal(ApplicationPermissions.UserDefaults.Count,
+            (await database.Services.GetRequiredService<RoleManager<IdentityRole>>()
+                .GetClaimsAsync(userRole)).Count(claim => claim.Type == ApplicationPermissions.ClaimType));
     }
 
     [Fact]
@@ -222,14 +228,13 @@ public sealed class IdentityPermissionTests
     }
 
     [Fact]
-    public void RegistrationViewModel_EnforcesRequiredEmailAndMatchingPasswords()
+    public void RegistrationViewModel_AllowsMissingEmailAndValidatesProvidedEmail()
     {
         var model = new RegisterViewModel
         {
-            Email = "not-an-email",
-            UserName = "a",
-            Password = "short",
-            ConfirmPassword = "different"
+            UserName = "new-user",
+            Password = "Valid-Test-27!",
+            ConfirmPassword = "Valid-Test-27!"
         };
         var results = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
 
@@ -239,8 +244,18 @@ public sealed class IdentityPermissionTests
             results,
             validateAllProperties: true);
 
+        Assert.True(isValid);
+
+        model.Email = "not-an-email";
+        results.Clear();
+        isValid = System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+            model,
+            new System.ComponentModel.DataAnnotations.ValidationContext(model),
+            results,
+            validateAllProperties: true);
+
         Assert.False(isValid);
-        Assert.True(results.Count >= 3);
+        Assert.Contains(results, result => result.MemberNames.Contains(nameof(model.Email)));
     }
 
     private static IConfiguration SeedConfiguration(string adminPassword = "Initial-Test-27!") =>

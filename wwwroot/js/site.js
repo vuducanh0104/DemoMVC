@@ -1,4 +1,25 @@
 ﻿$(function () {
+    const themeToggle = document.getElementById("themeToggle");
+    if (themeToggle) {
+        function updateThemeButton() {
+            const isDark = document.documentElement.getAttribute("data-bs-theme") === "dark";
+            const label = isDark ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối";
+            themeToggle.setAttribute("aria-label", label);
+            themeToggle.setAttribute("title", label);
+            themeToggle.setAttribute("aria-pressed", isDark.toString());
+        }
+
+        updateThemeButton();
+        themeToggle.addEventListener("click", function () {
+            const nextTheme = document.documentElement.getAttribute("data-bs-theme") === "dark"
+                ? "light"
+                : "dark";
+            document.documentElement.setAttribute("data-bs-theme", nextTheme);
+            updateThemeButton();
+            window.localStorage.setItem("demomvc-theme", nextTheme);
+        });
+    }
+
     const modalElement = document.getElementById("crudModal");
     if (!modalElement) {
         return;

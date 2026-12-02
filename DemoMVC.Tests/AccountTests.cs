@@ -14,8 +14,10 @@ namespace DemoMVC.Tests;
 
 public sealed class AccountTests
 {
-    [Fact]
-    public async Task Register_CreatesUnconfirmedUserAndSendsOnlyToLocalEmailSink()
+    [Theory]
+    [InlineData("new-user@example.test")]
+    [InlineData(null)]
+    public async Task Register_CreatesUserWithoutEmailConfirmationOrEmailDelivery(string? email)
     {
         await using var database = await TestDatabase.CreateAsync();
         await IdentitySeedData.InitializeAsync(
@@ -26,7 +28,7 @@ public sealed class AccountTests
 
         var result = await controller.Register(new RegisterViewModel
         {
-            Email = "new-user@example.test",
+            Email = email,
             UserName = "new-user",
             Password = "Valid-Test-27!",
             ConfirmPassword = "Valid-Test-27!"
@@ -34,17 +36,16 @@ public sealed class AccountTests
 
         Assert.IsType<RedirectToActionResult>(result);
         var userManager = database.Services.GetRequiredService<UserManager<ApplicationUser>>();
-        var created = await userManager.FindByEmailAsync("new-user@example.test");
+        var created = await userManager.FindByNameAsync("new-user");
         Assert.NotNull(created);
+        Assert.Equal(email, created.Email);
         Assert.False(created.EmailConfirmed);
         Assert.True(await userManager.IsInRoleAsync(created, "User"));
-        var sent = Assert.Single(database.Services.GetRequiredService<TestEmailSink>().Messages);
-        Assert.Equal("new-user@example.test", sent.Recipient);
-        Assert.Contains("https://app.example.test/", sent.HtmlBody);
+        Assert.Empty(database.Services.GetRequiredService<TestEmailSink>().Messages);
     }
 
     [Fact]
-    public async Task Login_DeniesCorrectPasswordUntilEmailIsConfirmed()
+    public async Task Login_AllowsCorrectPasswordWithoutEmailConfirmation()
     {
         await using var database = await TestDatabase.CreateAsync();
         var userManager = database.Services.GetRequiredService<UserManager<ApplicationUser>>();
@@ -58,14 +59,36 @@ public sealed class AccountTests
         var httpContext = new DefaultHttpContext { RequestServices = database.Services };
         database.Services.GetRequiredService<IHttpContextAccessor>().HttpContext = httpContext;
         var signInManager = database.Services.GetRequiredService<SignInManager<ApplicationUser>>();
-        var result = await signInManager.PasswordSignInAsync(
-            "unconfirmed",
+        var result = await signInManager.CheckPasswordSignInAsync(
+            Assert.IsType<ApplicationUser>(await userManager.FindByNameAsync("unconfirmed")),
             "Valid-Test-27!",
-            isPersistent: false,
             lockoutOnFailure: false);
 
-        Assert.True(result.IsNotAllowed);
-        Assert.False(result.Succeeded);
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public async Task ForgotPassword_SendsResetLinkForUnconfirmedAccount()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var userManager = database.Services.GetRequiredService<UserManager<ApplicationUser>>();
+        var createResult = await userManager.CreateAsync(new ApplicationUser
+        {
+            UserName = "unconfirmed",
+            Email = "unconfirmed@example.test"
+        }, "Valid-Test-27!");
+        Assert.True(createResult.Succeeded);
+
+        var controller = CreateController(database);
+        var result = await controller.ForgotPassword(new ForgotPasswordViewModel
+        {
+            Email = "unconfirmed@example.test"
+        });
+
+        Assert.IsType<RedirectToActionResult>(result);
+        var sent = Assert.Single(database.Services.GetRequiredService<TestEmailSink>().Messages);
+        Assert.Equal("unconfirmed@example.test", sent.Recipient);
+        Assert.Contains("ResetPassword", sent.HtmlBody);
     }
 
     private static AccountController CreateController(TestDatabase database)

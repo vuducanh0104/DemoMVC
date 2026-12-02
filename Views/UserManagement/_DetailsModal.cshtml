@@ -11,7 +11,21 @@
         <dt class="col-sm-4">Email xác thực</dt><dd class="col-sm-8">@(Model.EmailConfirmed ? "Đã xác thực" : "Chưa xác thực")</dd>
         <dt class="col-sm-4">Trạng thái</dt><dd class="col-sm-8">@(Model.IsLockedOut ? "Đã khóa" : "Hoạt động")</dd>
         <dt class="col-sm-4">Vai trò</dt><dd class="col-sm-8">@string.Join(", ", Model.Roles)</dd>
+        <dt class="col-sm-4">Sinh viên</dt><dd class="col-sm-8">@(Model.StudentCode ?? "Chưa liên kết")</dd>
     </dl>
+    <hr />
+    <form asp-controller="UserManagement" asp-action="LinkStudent" method="post">
+        <input type="hidden" name="userId" value="@Model.Id" />
+        <label for="studentCode-@Model.Id" class="form-label">Liên kết hồ sơ sinh viên</label>
+        <select id="studentCode-@Model.Id" name="studentCode" class="form-select mb-2">
+            <option value="">-- Chưa liên kết --</option>
+            @foreach (var student in Model.AvailableStudents)
+            {
+                <option value="@student.Value" selected="@(student.Value == Model.StudentCode)">@student.Text</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-primary">Lưu liên kết</button>
+    </form>
 </div>
 <div class="modal-footer">
     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
